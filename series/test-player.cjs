@@ -8,7 +8,7 @@ class Target{
   emit(k,o){for(const f of this.listeners[k]||[])f({...o,preventDefault(){}})}
   getContext(){return {
     createImageData:(x,y)=>({data:new Uint8ClampedArray(x*y*4)}),
-    putImageData(img){assert.equal(img.data.length,180*320*4);}
+    putImageData(img){assert.equal(img.data.length,360*640*4);}
   }}
   getBoundingClientRect(){return {width:360,height:640,left:315,top:40}}
 }
@@ -37,8 +37,8 @@ function tick(n=1){for(let i=0;i<n;i++)raf(time+=17);}
 function press(x,y){cv.emit('pointerdown',{clientX:315+x*2,clientY:40+y*2,pointerId:1});}
 function key(code){ctx.emit('keydown',{code});ctx.emit('keyup',{code});}
 key('ArrowDown');assert.equal(G.episode,2);key('ArrowUp');
-for(const n of [2,3,4,5,1]){
-  press(54,198+(n-1)*19);assert.equal(G.episode,n);
+for(const n of [2,3,4,5,1,6]){
+  if(n===6)press(20,40);else press(54,198+(n-1)*19);assert.equal(G.episode,n);
   press(90,295);tick(12);assert.equal(G.s.phase,'cut');
   assert.equal(E.scoreMusic.mix,'original');
   press(95,159);tick();
@@ -51,7 +51,7 @@ for(const n of [2,3,4,5,1]){
   press(90,198);tick(4);assert(G.s.t>freeze);
   G.enter(3);tick(1);assert.equal(E.scoreMusic.mix,'tower');
   G.enter(5);tick(1);assert.equal(E.scoreMusic.mix,'boss');
-  G.enter(7);tick(1);assert.equal(E.scoreMusic.mix,['','relay','twin','live','tape','home'][n]);
+  G.enter(7);tick(1);assert.equal(E.scoreMusic.mix,['','relay','twin','live','tape','home','twin'][n]);
   E.over(110,false);tick(54);assert(cv['aria-label'].includes('Mất sóng'));
   key('Enter');tick(2);assert.equal(G.s.step,7);assert.equal(G.s.phase,'intro');
   E.over(250,true);tick(54);assert(cv['aria-label'].includes(G.winText));

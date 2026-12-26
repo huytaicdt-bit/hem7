@@ -1,15 +1,15 @@
 // Chạy Node.js trực tiếp, không cần máy chủ hay thư viện ngoài.
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
-require('./engine');require('./stories');require('./art');require('./interface');require('./game');
+require('./engine');require('./atlas');require('./city');require('./stories');require('./classic');require('./art');require('./interface');require('./game');
 const G=E.game, root=path.join(__dirname,'..'), full=process.argv.includes('--full');
 const files=fs.readdirSync(path.join(root,'phien-ban')).filter(f=>f.endsWith('.html')).sort();
 assert.equal(files.length,5);
-const bundled=['engine','stories','art','interface','game','player'].map(p=>fs.readFileSync(path.join(__dirname,p+'.js'),'utf8')).join('\n');
-for(const [idx,file] of ['index.html',...files.map(f=>'phien-ban/'+f)].entries()){
+const bundled=['engine','atlas','city','stories','classic','art','interface','game','player'].map(p=>fs.readFileSync(path.join(__dirname,p+'.js'),'utf8')).join('\n');
+for(const [idx,file] of ['index.html',...files.map(f=>'phien-ban/'+f),'hem7avenfer.html'].entries()){
   const html=fs.readFileSync(path.join(root,file),'utf8');
   assert.equal((html.match(/<canvas /g)||[]).length,1);
-  assert(html.includes('width="180" height="320"')&&html.includes('aspect-ratio:9/16'));
+  assert(html.includes('width="360" height="640"')&&html.includes('aspect-ratio:9/16'));
   assert(!/<button|<h1|<p |fillText\(|strokeText\(/.test(html));
   const scripts=[...html.matchAll(/<script>([\s\S]+?)<\/script>/g)];
   assert.equal(scripts.length,1);
@@ -21,9 +21,22 @@ const until=(test,limit=15000)=>{
   let i=0;while(!test()&&i<limit){E.tick();i++;}
   assert(test(),'Treo tại '+G.title+' / '+G.s.step+' / '+G.s.phase);
 };
+assert.deepEqual([E.W,E.H,E.buf.BYTES_PER_ELEMENT],[360,640,4]);
+assert.equal(H7[6].cuts.flat().length,42);
+const portraits=new Set();
+for(let ep=1;ep<=6;ep++){
+  G.select(ep);
+  H7UI(E,H7).menu(40,new Set(),false);
+  assert(E.buf.every(p=>(p>>>24)===255));
+  assert(new Set(E.buf).size>600);
+  const details=E.buf.filter((p,k)=>k%2&&E.buf[k-1]!==p).length;
+  assert(details>1100,'Phải có chi tiết điểm ảnh riêng ở độ phân giải mới');
+  portraits.add(E.buf.slice(66*E.W,300*E.W).join(','));
+}
+assert.equal(portraits.size,6);
 let count=0;
 const maxRows=[];
-for(let id=1;id<=5;id++){
+for(let id=1;id<=6;id++){
   E.mode='demo'; E.input=null;G.select(id);G.preview(32);
   assert(E.compose(G.song,8000).every(Number.isFinite));
   E.reset(1);
@@ -45,7 +58,7 @@ for(let id=1;id<=5;id++){
     };
     until(()=>E.dead);
     assert(E.won);assert(steps.has(9)&&steps.has(7)&&steps.has(5)&&steps.has(3)&&steps.has(1));
-    assert.equal(G.s.money,[0,0,3,300,300,8][id]);
+    assert.equal(G.s.money,[0,0,3,300,300,8,300][id]);
     if(id===1)assert.equal(G.s.beat,4);
     if(id===3)assert(phases.has('viewer'));
     if(id===5)assert(phases.has('choice'));
@@ -82,4 +95,4 @@ E.input=()=>({ap:true});until(()=>G.s.phase==='return');until(()=>G.s.phase==='c
 assert.equal(G.s.x,90);E.input=()=>({r:true});until(()=>G.s.step===8);
 E.input=()=>({ap:true});until(()=>E.dead);
 assert(E.won);
-console.log('PASS',count,'runs / 20 checkpoints / both endings / controls / missed beats / max dialog rows',Math.max(...maxRows));
+console.log('PASS',count,'runs / 24 checkpoints / both endings / controls / missed beats / max dialog rows',Math.max(...maxRows));

@@ -6,7 +6,7 @@
   const ui=globalThis.H7UI(E,stories),keys=new Set(),cleared=new Set();
   let mode='menu',n=initial,muted=false,panel=null,lastPhase='',motion=0;
   let finger=null,x=90,action=false;
-  try{for(let i=1;i<=5;i++)if(localStorage.getItem('h7-clear-'+i))cleared.add(i);}catch{}
+  try{for(let i=1;i<=6;i++)if(localStorage.getItem('h7-clear-'+i))cleared.add(i);}catch{}
   const speak=str=>cv.setAttribute('aria-label',str);
   function release(){action=false;finger=null;keys.clear();}
   function present(){
@@ -20,7 +20,7 @@
   }
   function select(id){
     n=id;G.select(n);E.loadBest();
-    speak('Truyện '+n+'. '+G.title+'. '+stories[n].hook+' Dùng phím mũi tên để chọn, Enter để chơi.');
+    speak((n===6?'Bản gốc':'Truyện '+n)+'. '+G.title+'. '+stories[n].hook+' Dùng phím mũi tên để chọn, Enter để chơi.');
     refresh();
   }
   function home(){
@@ -57,7 +57,7 @@
   E.results=()=>{
     if(E.won){cleared.add(n);try{localStorage.setItem('h7-clear-'+n,'1');}catch{}}
     const items=E.won?[
-      [n===5?'Về chọn truyện':'Truyện tiếp theo',()=>{if(n===5)home();else{select(n+1);start();}}],
+      [n===5?'Về chọn truyện':n===6?'Chơi năm truyện':'Truyện tiếp theo',()=>{if(n===5)home();else{select(n===6?1:n+1);start();}}],
       ['Chơi lại từ đầu',()=>start()]
     ]:[['Thử lại màn '+G.s.st.stage,()=>start(true)],['Chơi từ đầu',()=>start()]];
     if(n!==5||!E.won)items.push(['Về chọn truyện',home]);
@@ -77,8 +77,8 @@
     if(k==='KeyM')return toggle();
     if(k==='Escape'||k==='KeyP')return pause();
     if(mode==='menu'){
-      if(shift)select((n-1+shift+5)%5+1);
-      if(/^Digit[1-5]$/.test(k))select(Number(k.slice(-1)));
+      if(shift)select(n===6?(shift>0?1:5):(n-1+shift+5)%5+1);
+      if(/^Digit[1-6]$/.test(k))select(Number(k.slice(-1)));
       if(go)start();
       return;
     }
@@ -98,14 +98,16 @@
   window.addEventListener('keyup',e=>keys.delete(e.code));
   function point(e){
     const b=cv.getBoundingClientRect();
-    return [(e.clientX-b.left)*E.W/b.width,(e.clientY-b.top)*E.H/b.height];
+    return [(e.clientX-b.left)*E.worldWidth/b.width,(e.clientY-b.top)*E.worldHeight/b.height];
   }
   cv.addEventListener('pointerdown',e=>{
     e.preventDefault();
     const [u,v]=point(e);
     if(mode==='menu'){
+      if(u<52&&v>=29&&v<55)return select(n===6?1:6);
       if(u>=150&&v>=29&&v<55)return toggle();
-      if(v>=188&&v<284){
+      if(n===6&&v>=244&&v<282)return select(1);
+      if(n!==6&&v>=188&&v<284){
         const id=Math.min(5,Math.floor((v-188)/19)+1);
         if(id===n)start();else select(id);
       }else if(v>=284)start();

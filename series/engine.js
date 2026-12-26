@@ -1,9 +1,8 @@
-// Engine 16-bit dùng chung cho 10 game — tự viết, không thư viện ngoài.
-// Vẽ bằng bộ đệm điểm ảnh 180x320, âm thanh tự tổng hợp (sóng vuông/tam giác/nhiễu).
+// Hẻm 7 • pixel art 32-bit RGBA, 360 × 640, âm thanh tổng hợp 44.1 kHz.
 (function (root) {
   'use strict';
-  const W = 180, H = 320, SR = 44100;
-  const E = { W, H, SR, frame: 0, events: [], headless: typeof document === 'undefined' };
+  const W = 360, H = 640, SR = 44100;
+  const E = { W, H, SR, worldWidth:180, worldHeight:320, frame: 0, events: [], headless: typeof document === 'undefined' };
   const buf = new Uint32Array(W * H);
   E.buf = buf;
 
@@ -40,69 +39,93 @@
   E.rng = rng;
   E.R = rng(Date.now() & 0xffffff);
 
-  // ---------- vẽ ----------
-  let OX = 0, OY = 0;
-  E.off = function (x, y) { OX = Math.round(x); OY = Math.round(y); };
-  E.cls = function (c) { buf.fill(C(c)); };
-  function rect(x, y, w, h, c) {
-    c = C(c); x = Math.round(x + OX); y = Math.round(y + OY); w = Math.round(w); h = Math.round(h);
-    let x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(W, x + w), y1 = Math.min(H, y + h);
-    for (let j = y0; j < y1; j++) { const o = j * W; for (let i = x0; i < x1; i++) buf[o + i] = c; }
+  // Toạ độ chơi giữ nguyên để tốc độ, va chạm và điều khiển không đổi.
+  // Mỗi đơn vị thế giới có 2 điểm ảnh độc lập trên mỗi trục.
+  let OX=0, OY=0;
+  E.off=(x,y)=>{OX=Math.round(x*2);OY=Math.round(y*2);};
+  E.cls=c=>buf.fill(C(c));
+  function rect(x,y,w,h,c){
+    const x0=Math.max(0,Math.round(2*x)+OX), y0=Math.max(0,Math.round(2*y)+OY);
+    const x1=Math.min(W,Math.round(2*(x+w))+OX),y1=Math.min(H,Math.round(2*(y+h))+OY);
+    if(x0>=x1||y0>=y1)return;
+    const v=C(c);
+    for(let j=y0;j<y1;j++){
+      const row=j*W;
+      if(x1-x0>12)buf.fill(v,row+x0,row+x1);
+      else for(let i=x0;i<x1;i++)buf[row+i]=v;
+    }
   }
-  E.rect = rect;
-  E.px = function (x, y, c) { x = Math.round(x + OX); y = Math.round(y + OY); if (x >= 0 && y >= 0 && x < W && y < H) buf[y * W + x] = C(c); };
-  E.rectb = function (x, y, w, h, c) { rect(x, y, w, 1, c); rect(x, y + h - 1, w, 1, c); rect(x, y, 1, h, c); rect(x + w - 1, y, 1, h, c); };
-  E.circ = function (cx, cy, r, c) {
-    c = C(c); const rr = r * r;
-    for (let j = -r; j <= r; j++) { const w = Math.floor(Math.sqrt(rr - j * j + r * 0.8)); rect(cx - w, cy + j, w * 2 + 1, 1, c); }
+  E.rect=rect;
+  E.px=(x,y,c)=>rect(x,y,1,1,c);
+  E.fine=(x,y,c)=>{
+    const u=Math.round(x*2)+OX,v=Math.round(y*2)+OY;
+    if(u>=0&&u<W&&v>=0&&v<H)buf[v*W+u]=C(c);
   };
-  E.ring = function (cx, cy, r, c) {
-    for (let a = 0; a < 6.283; a += 1 / Math.max(r, 1)) E.px(cx + Math.cos(a) * r, cy + Math.sin(a) * r, c);
-  };
-  E.line = function (x0, y0, x1, y1, c) {
-    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
-    for (let i = 0; i <= n; i++) E.px(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, c);
-  };
-  // dải màu chuyển có hoà sắc (dither) kiểu máy 16-bit
-  const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  E.grad = function (y0, y1, cols) {
-    cols = cols.map(C); const n = cols.length - 1;
-    for (let y = Math.max(0, y0 | 0); y < Math.min(H, y1); y++) {
-      const t = (y - y0) / Math.max(1, y1 - y0) * n; const k = Math.min(n - 1, Math.floor(t)); const f = t - k;
-      const o = y * W;
-      for (let x = 0; x < W; x++) buf[o + x] = (f * 16 > bayer[(y & 3) * 4 + (x & 3)]) ? cols[k + 1] : cols[k];
+  E.rectb=(x,y,w,h,c)=>{rect(x,y,w,1,c);rect(x,y+h-1,w,1,c);rect(x,y,1,h,c);rect(x+w-1,y,1,h,c);};
+  E.oval=(cx,cy,rx,ry,c)=>{
+    if(rx<=0||ry<=0)return;
+    for(let d=-Math.floor(ry*2);d<=ry*2;d++){
+      const dx=Math.round(Math.sqrt(Math.max(0,1-d*d/(ry*ry*4)))*rx*2);
+      rect(cx-dx/2,cy+d/2,dx+.5,.5,c);
     }
   };
-  // vùng hoà sắc theo tỉ lệ t (0..1) giữa hai màu
-  E.dither = function (x, y, w, h, a, b, t) {
-    a = C(a); b = C(b); x = Math.round(x + OX); y = Math.round(y + OY);
-    for (let j = Math.max(0, y); j < Math.min(H, y + h); j++) for (let i = Math.max(0, x); i < Math.min(W, x + w); i++)
-      buf[j * W + i] = (t * 16 > bayer[(j & 3) * 4 + (i & 3)]) ? b : a;
+  E.circ=(x,y,r,c)=>E.oval(x,y,r,r,c);
+  E.ring=(cx,cy,r,c)=>{
+    for(let a=0;a<6.284;a+=.42/Math.max(r,1))E.fine(cx+Math.cos(a)*r,cy+Math.sin(a)*r,c);
   };
-  E.darken = function (t) { for (let i = 0; i < buf.length; i++) { const c = buf[i]; buf[i] = ((255 << 24) | ((((c >> 16) & 255) * t) << 16) | ((((c >> 8) & 255) * t) << 8) | ((c & 255) * t)) >>> 0; } };
-
-  // sprite từ mảng chuỗi: mỗi ký tự là một màu trong bảng, '.' là trong suốt
-  E.S = function (rows, pal) {
-    const h = rows.length, w = rows[0].length, d = new Uint32Array(w * h);
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const ch = rows[j][i]; d[j * w + i] = (ch === '.' || ch === ' ') ? 0 : C(pal[ch]); }
-    return { w, h, d };
+  E.line=(x0,y0,x1,y1,c)=>{
+    const n=Math.max(Math.ceil(Math.abs(x1-x0)*2),Math.ceil(Math.abs(y1-y0)*2),1);
+    for(let i=0;i<=n;i++)E.fine(x0+(x1-x0)*i/n,y0+(y1-y0)*i/n,c);
   };
-  E.spr = function (s, x, y, flip, tint, flipY) {
-    x = Math.round(x + OX); y = Math.round(y + OY); const t = tint !== undefined ? C(tint) : 0;
-    for (let j = 0; j < s.h; j++) {
-      const yy = y + j; if (yy < 0 || yy >= H) continue;
-      const sj = flipY ? s.h - 1 - j : j;
-      for (let i = 0; i < s.w; i++) {
-        const xx = x + i; if (xx < 0 || xx >= W) continue;
-        const v = s.d[sj * s.w + (flip ? s.w - 1 - i : i)];
-        if (v) buf[yy * W + xx] = t || v;
+  // Hòa màu RGBA trong bộ đệm, giữ cạnh pixel sắc nét.
+  function blend(p,q,a){
+    const b=256-a;
+    return (0xff000000 | (((p&255)*b+(q&255)*a)>>8)
+      | ((((p>>>8)&255)*b+((q>>>8)&255)*a)&0xff00)
+      | (((((p>>>16)&255)*b+((q>>>16)&255)*a)<<8)&0xff0000))>>>0;
+  }
+  E.glow=(x,y,rx,ry,color,alpha=.35)=>{
+    const cx=x*2+OX,cy=y*2+OY,R=rx*2,S=ry*2,c=C(color);
+    const l=Math.max(0,Math.floor(cx-R)),h=Math.min(W,cx+R),bottom=Math.min(H,cy+S);
+    for(let j=Math.max(0,Math.floor(cy-S));j<bottom;j++){
+      const dy=(j-cy)/S,remain=1-dy*dy;
+      for(let i=l;i<h;i++){
+        const dx=(i-cx)/R,t=remain-dx*dx;
+        if(t>0){const p=j*W+i;buf[p]=blend(buf[p],c,Math.floor(255*alpha*t*t));}
       }
     }
   };
-  // sprite phóng to nguyên lần
-  E.sprS = function (s, x, y, k, flip) {
-    for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++) { const v = s.d[j * s.w + (flip ? s.w - 1 - i : i)]; if (v) rect(x + i * k, y + j * k, k, k, v); }
+  E.grad=(y0,y1,cols)=>{
+    const pal=cols.map(C),n=pal.length-1,first=Math.round(2*y0),last=Math.round(2*y1);
+    for(let y=Math.max(0,first);y<Math.min(H,last);y++){
+      const p=(y-first)*n/Math.max(1,last-first-1),k=Math.min(n-1,p|0);
+      buf.fill(E.mix(pal[k],pal[k+1],p-k),y*W,(y+1)*W);
+    }
   };
+  E.darken=factor=>{
+    const a=256-Math.round(256*factor);
+    for(let i=0;i<buf.length;i++)buf[i]=blend(buf[i],0,a);
+  };
+  // Bề mặt sprite độc lập. w,h là kích thước trong thế giới game.
+  function sprite(s,x,y,k,flip,tint,flipY,turned=false){
+    const left=Math.round(2*x)+OX,top=Math.round(2*y)+OY;
+    const w=Math.round(s.w*k*2),h=Math.round(s.h*k*2),color=tint===undefined?0:C(tint);
+    const fw=turned?h:w,fh=turned?w:h;
+    const src=s.blink && (E.frame+17*s.id)%218<8?s.blink:s.data;
+    for(let j=Math.max(0,-top);j<Math.min(fh,H-top);j++){
+      const dest=(top+j)*W+left;
+      for(let i=Math.max(0,-left);i<Math.min(fw,W-left);i++){
+        const u=turned?w-1-j:i,v=turned?i:j;
+        const sx=Math.floor((flip?w-1-u:u)*s.width/w);
+        const sy=Math.floor((flipY?h-1-v:v)*s.height/h);
+        const val=src[sy*s.width+sx];
+        if(val)buf[dest+i]=color||val;
+      }
+    }
+  }
+  E.spr=(s,x,y,flip,tint,flipY)=>sprite(s,x,y,1,flip,tint,flipY);
+  E.sprS=sprite;
+  E.sideways=(s,x,y,k)=>sprite(s,x,y,k,false,undefined,false,true);
 
   // ---------- chữ điểm ảnh 3x5, có dấu tiếng Việt ----------
   const G = {
@@ -144,6 +167,7 @@
     if (sh !== undefined && sh !== null) E.text(str, x + k, y + k, sh, k);
     let cx = x;
     for (const g of glyphs(str)) {
+      if(E.compact?.(g.c+g.m.join(''),cx,y,c,k)){cx+=gw(g)*k;continue;}
       const bits = G[g.c] || G['?'];
       for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if (bits[j * 3 + i] === '1') rect(cx + i * k, y + j * k, k, k, c);
       if (g.c === 'Đ') rect(cx - k, y + 2 * k, k, k, c);
@@ -218,7 +242,7 @@
     home:  {arpNotes:[7,4,2,4],bass:[1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],drums:'soft'}
   };
   E.arrange = (song,stage,episode)=>{
-    const mix=stage===4?['','relay','twin','live','tape','home'][episode]:['','original','tower','boss'][stage];
+    const mix=stage===4?['','relay','twin','live','tape','home','twin'][episode]:['','original','tower','boss'][stage];
     return { ...song,...variations[mix],mix };
   };
   E.compose = function (song, sr) {
@@ -344,7 +368,7 @@
     gainM = AC.createGain(); gainM.gain.value = 0.45; gainM.connect(AC.destination);
     gainS = AC.createGain(); gainS.gain.value = 0.7; gainS.connect(AC.destination);
     for (const k in E.game.sfx) sfxBufs[k] = toBuffer(E.synth(E.game.sfx[k]));
-    
+
   };
   function scoreBuffer(score){
     if(!scores.has(score.mix)){
@@ -404,7 +428,7 @@
   };
   E.reset = function (seed) {
     E.R = rng(seed === undefined ? (Date.now() & 0xffffff) : seed);
-    E.parts = []; E.pops = []; E.dead = false; E.deadT = 0; E.frame = 0; E.events = []; E.shakeT = 0; E.flashT = 0; 
+    E.parts = []; E.pops = []; E.dead = false; E.deadT = 0; E.frame = 0; E.events = []; E.shakeT = 0; E.flashT = 0;
     E.shx=E.shy=0; E.won=false; E.game.init(E);
   };
   E.tick = function () {
@@ -421,7 +445,10 @@
     E.shx = sx; E.shy = sy;
     g.draw(E);
     E.off(0, 0);
-    for (const p of E.pops) E.textC(p.s, p.x, p.y, p.c, p.k, '#000');
+    for (const p of E.pops) {
+      const w=E.textW(p.s,p.k)/2+2;
+      E.textC(p.s,Math.max(w,Math.min(180-w,p.x)),p.y,p.c,p.k,'#000');
+    }
     if (E.flashT > 0) { E.flashT--; for (let i = 0; i < buf.length; i++) buf[i] = (buf[i] | 0xff8f8f8f) >>> 0; }
     E.frame++;
     if (E.deadT === 50 && E.results) E.results();

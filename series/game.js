@@ -1,122 +1,5 @@
 (function(E, stories){
-  const PB = { k: '#1a1020', h: '#d8d8e0', s: '#f0b890', g: '#40e0ff', p: '#9a4ac0', b: '#3a2a40', r: '#ff4a4a', m: '#a02030' };
-  const BA = E.S([
-    '....hhh.....',
-    '...hhhhh....',
-    '..hhhhhhh...',
-    '..hssssshh..',
-    '..gggsggg...',
-    '..gksgskg...',
-    '..sssssss...',
-    '...smmms....',
-    '....sss.....',
-    '..ppppppp.r.',
-    '.pppppppprrr',
-    '.sppppppp.r.',
-    '.spppppps...',
-    '..ppppppp...',
-    '..bbbbbbb...',
-    '..bbb.bbb...',
-    '..bbb.bbb...',
-    '.rrrr.rrrr..'], PB);
-  const PC = { n: '#f0d880', N: '#b89040', s: '#f0b890', k: '#1a1020', m: '#c03040', p: '#ff6a9a', b: '#3a2a40', x: '#ffffff', r: '#ff4a2a', w: '#8a5a2a' };
-  const CO = E.S([
-    '.....n......',
-    '....nnn.....',
-    '...nnnnn....',
-    '..nnnnnnn...',
-    '.NNNNNNNNN..',
-    '...sssss....',
-    '...ksssk....',
-    '...sssss....',
-    '....sms.....',
-    '..ppppppp...',
-    '.ppppppppp..',
-    '.sppppppps..',
-    '.spppppp.xx.',
-    '..ppppppxrxx',
-    '..bbbbbbwwww',
-    '..bbb.bbb...',
-    '..bbb.bbb...',
-    '..kkk.kkk...'], PC);
-  const PX = { g: '#40c060', w: '#ffffff', s: '#f0b890', k: '#1a1020', j: '#8a5a30', c: '#e03a3a', b: '#3a3a50', y: '#ffee55', v: '#203040', z: '#c0c0d0' };
-  const XEOM = E.S([
-    '.....gggg.......',
-    '....gggggg......',
-    '....gwgggg......',
-    '....gggggg......',
-    '....vvvvvv......',
-    '....sssss.......',
-    '....sksks.......',
-    '....sssss.......',
-    '...jjjjjj.......',
-    '..jjjjjjjss.....',
-    '..jjjjjj..kk....',
-    '..jjjjjj.kcc....',
-    '.ccccccccccccy..',
-    'ccccccccccccccy.',
-    '.ccbbbbbbbbccc..',
-    '..kkk....kkk....',
-    '.kzzzk..kzzzk...',
-    '..kkk....kkk....'], PX);
-  const PO = { c: '#2a3a8a', y: '#ffd23f', k: '#1a1020', s: '#f0b890', m: '#4a3020', w: '#e8e8e8', u: '#5a8ae0', b: '#20284a', o: '#3a2a20' };
-  const ONG = E.S([
-    '...cccccc...',
-    '..cccyyccc..',
-    '..cccccccc..',
-    '.kkkkkkkkk..',
-    '...sssss....',
-    '...ksssk....',
-    '...mmmmm....',
-    '....sws.....',
-    '..uuuuuuu...',
-    '.uuuyuuuuu..',
-    '.suuuuuuus..',
-    '.suuuuuuuso.',
-    '..uuuuuuu.o.',
-    '..bbbbbbb.o.',
-    '..bbb.bbb...',
-    '..bbb.bbb...',
-    '..kkk.kkk...',
-    '.kkkk.kkkk..'], PO);
-  const PV = { k: '#0a0614', d: '#2a2440', D: '#3e3660', a: '#ff3a3a', e: '#ff2a2a', w: '#ffffff', t: '#e8e8f0', g: '#40ff80', l: '#7a70a0' };
-  const VUA = E.S([
-    '....k.........k.........k.....',
-    '...kak.......kak.......kak....',
-    '....k.........k.........k.....',
-    '....k.........k.........k.....',
-    '....k.........k.........k.....',
-    '..kkkkkkkkkkkkkkkkkkkkkkkkkk..',
-    '.kDDDDDDDDDDDDDDDDDDDDDDDDDDk.',
-    'kDDDDDDDDDDDlllllDDDDDDDDDDDDk',
-    'kddddddddddlkkkkkldddddddddddk',
-    'kdddeeeeedddkllkkdddeeeeeddddk',
-    'kddeeeeeeedddkkdddeeeeeeedddk.',
-    'kddeewwweedddddddddeewwweeddk.',
-    'kddeeeeeeedddddddddeeeeeeeddk.',
-    'kdddeeeeeddddddddddddeeeeedddk',
-    'kddddddddddddddddddddddddddddk',
-    'kdddkkkkkkkkkkkkkkkkkkkkkdddk.',
-    'kdddktktktktktktktktktktkdddk.',
-    'kdddkkkkkkkkkkkkkkkkkkkkkdddk.',
-    'kddddddddddddddddddddddddddddk',
-    '.kgdgdgdgdddddddddddddddddddk.',
-    '..kkkkkkkkkkkkkkkkkkkkkkkkkk..',
-    '...k.k.k...............k.k.k..'], PV);
-  const BO = E.S(['k.....k', '.k...k.', '.kgggk.', 'gkwgwkg', 'kgggggk', '.kg.gk.', 'k.....k'], { k: '#1a1020', g: '#7a60c0', w: '#ff4a4a' });
-  const DEP = E.S(['.rrr.', 'rrrrr', 'rrwrr', 'rrrrr', 'rrrrr', '.rrr.'], { r: '#ff4a4a', w: '#ffd0d0' });
-  // ---------- thêm hình ----------
-  const CU = E.S([
-    '.k......k......k.',
-    '.k......k......k.',
-    'kkkkkkkkkkkkkkkkk',
-    'kwwwwwwwwwwwwwwwk',
-    'kwqqqqqqqqqqqqqwk',
-    'kwqgqgqgqqyyyyqwk',
-    'kwqqqqqqqqyrryqwk',
-    'kwqqqqqqqqyyyyqwk',
-    'kwwwwwwwwwwwwwwwk',
-    'kkkkkkkkkkkkkkkkk'], { k: '#2a2a2a', w: '#d8d0c0', q: '#b0a890', g: '#40c060', y: '#f0e070', r: '#c03030' });
+  const {BA,CO,XEOM,ONG,BO,DEP,CU,VUA}=globalThis.H7Atlas(E);
   const HEROES = [
     { spr: BA, name: 'BÀ TƯ', say: 'ĐỨNG LẠI CHO BÀ!', col: '#c07af0', sp: 2.4, cd: 26 },
     { spr: CO, name: 'CÔ BA', say: 'XÔI NÓNG ĐÂY!', col: '#ff6a9a', sp: 2.6, cd: 13 },
@@ -126,8 +9,7 @@
   const WHO = { ba: { spr: BA, name: 'BÀ TƯ', col: '#c07af0' }, co: { spr: CO, name: 'CÔ BA', col: '#ff6a9a' }, sau: { spr: XEOM, name: 'CHÚ SÁU', col: '#40c060' },
     chin: { spr: ONG, name: 'ÔNG CHÍN', col: '#5a8ae0' }, vua: { spr: VUA, name: 'VUA MẤT SÓNG', col: '#ff4a4a' }, cu: { spr: CU, name: 'CỤC PHÁT CŨ', col: '#e0d8a0' },
     hd: { spr: null, name: 'HOÁ ĐƠN', col: '#ffffff' }, nar: { spr: null, name: '', col: '#c0b0d0' } };
-  const HOUSES = []; for (let i = 0, x = -4; x < 184; i++) { const w = 22 + (i * 7) % 14, h = 50 + (i * 37) % 46; HOUSES.push({ x, w, h, c: ['#1a2e24', '#22382a', '#16261e', '#2a4030'][i % 4], seed: i }); x += w; }
-  const STARS = []; for (let i = 0; i < 40; i++) STARS.push({ x: (i * 53) % 180, y: (i * 89) % 150 + 16 });
+
   const GY = 280;
   Object.assign(WHO,{
     unknown:{name:'GIỌNG TRONG CHÒI',col:'#95f9ff'},
@@ -135,11 +17,6 @@
   });
   let ep, story, FLOW, CHECKPOINT = 0;
   function wifiIcon(x, y, n, c, off) { for (let i = 0; i < 4; i++) { const h = 2 + i * 2; E.rect(x + i * 4, y + 8 - h, 3, h, i < n ? c : off); } }
-  function wrap(str, maxw) {
-    const words = str.split(' '), lines = []; let cur = '';
-    for (const w of words) { const t = cur ? cur + ' ' + w : w; if (E.textW(t) > maxw && cur) { lines.push(cur); cur = w; } else cur = t; }
-    if (cur) lines.push(cur); return lines;
-  }
 
   const G = {
     song: { seed: 707, bpm: 150, key: 50, mode: 'minor', prog: [0, 5, 3, 4], bars: 8, busy: 0.3, kick2: true },
@@ -156,10 +33,11 @@
       snore: { w: 'noise', f: [300, 120], d: 0.5, v: 0.15 }
     },
     select(n) {
-      ep=n; this.episode=n; story=stories[n]; CHECKPOINT=0;
+      story=stories[n]; ep=story.classic?4:n; this.episode=n; CHECKPOINT=0;
       this.id='hem7-'+story.key; this.title=story.title; this.winText=story.win;
+      this.city=globalThis.H7City(E,story,n);
       WHO.vua.name=story.boss;
-      Object.assign(this,globalThis.H7Art({E,ep,story,HEROES,WHO,BA,CO,XEOM,ONG,CU,VUA,DEP,BO,wrap,wifiIcon}));
+      Object.assign(this,globalThis.H7Art({E,ep,story,HEROES,WHO,BA,CO,XEOM,ONG,CU,VUA,DEP,BO,wifiIcon}));
       FLOW=[];
       story.cuts.forEach((lines,i)=>{
         FLOW.push({lines});
@@ -188,7 +66,7 @@
         swapT:0,cd:0,bars:4,inv:90,sh:[],eb:[],en:[],boss:null,tower:null,bill:null,
         coins:[],stamps:[],kills:0,money:0,meter:0,ult:0,taunt:null,done:0,lastHit:'',leak:0,
         charge:0,delay:0,bolt:0,beat:0,lastNote:0,magnet:0,
-        aimed:false,firstCoin:false,side:0,hold:0,bonus:0,warning:0,distort:0});
+        aimed:false,firstCoin:false,side:0,hold:0,bonus:0,warning:0,distort:0,direction:0});
       if(ep===1&&F.stage===4) s.h=3;
       E.stageMusic(F.stage);
       E.sfx('stage');
@@ -200,7 +78,7 @@
     sound(){
       const s=this.s,line=s.lines[s.li];
       if(line[3]) E.sfx(line[3]);
-      if(line[2]==='strike'||line[2]==='rewind'){E.shake(3,16);E.flash(3);}
+      if(line[2]==='flash'||line[2]==='strike'||line[2]==='rewind'){E.shake(3,16);E.flash(3);}
       if(!E.headless) E.music(!(s.step>=8||line[2]==='rewind'||line[2]==='black'||s.step===-1));
     },
     skip(){
@@ -244,10 +122,11 @@
       E.pops=[];E.parts=[]; if(!E.headless)E.music(false);
     },
     move(inp){
-      const s=this.s,sp=this.hero().sp;
+      const s=this.s,sp=this.hero().sp,from=s.x;
       if(inp.pdown)s.x+=Math.max(-sp,Math.min(sp,(inp.px-s.x)*0.35));
       else s.x+=(Number(!!inp.r)-Number(!!inp.l))*sp;
       s.x=Math.max(12,Math.min(168,s.x));
+      s.direction=Math.abs(s.x-from)>.15?Math.sign(s.x-from):0;
     },
     hero() { return HEROES[this.s.h]; },
     swap(to) {
@@ -299,8 +178,8 @@
         if(!s.coins.length && t%24===6)s.coins.push({x:[32,148,56][s.money],y:-8,v:1});
       }else if(t%(ep===5?52:25)===1){
         let v=ep===5?1:R.chance(.17)?50:10;
-        if(ep===4&&t===51)v=50;
-        const pull=ep===4&&!s.firstCoin&&v===50;
+        if(ep===4&&!story.classic&&t===51)v=50;
+        const pull=ep===4&&!story.classic&&!s.firstCoin&&v===50;
         if(pull)s.firstCoin=true;
         s.coins.push({x:R.range(15,165),y:-8,v,pull});
       }
@@ -448,23 +327,7 @@
     },
 
     // ---------- vẽ ----------
-    scene(sky, dark, f) {
-      const SK = { calm: ['#03061a', '#0a1840', '#1a2a5a', '#2a3a6a'], red: ['#020a06', '#062a16', '#0e5a2a', '#3a9a4a'], bill: ['#06100a', '#18301e', '#3a5a40', '#7a9a7a'], dawn: ['#1a2a6a', '#5a5aa0', '#e08a8a', '#ffd08a'], black: ['#000', '#000', '#000', '#000'] }[sky || 'red'];
-      E.grad(0,GY,sky==='red'?story.sky:SK);
-      if (sky !== 'dawn' && sky !== 'black') for (const st of STARS) if ((st.x + st.y + (f >> 4)) % 7) E.px(st.x, st.y, sky === 'calm' ? '#e0e0ff' : '#a0ffb0');
-      if (sky === 'black') { E.rect(0, GY, 180, 40, '#000'); return; }
-      for (const h of HOUSES) {
-        E.rect(h.x, GY - h.h, h.w, h.h, h.c); E.rect(h.x, GY - h.h, h.w, 3, '#0a140e');
-        for (let wy = GY - h.h + 8; wy < GY - 12; wy += 12) for (let wx = h.x + 4; wx < h.x + h.w - 5; wx += 8) {
-          const lit = ((wx * 7 + wy * 3 + h.seed) % 5) > 1 && !(dark && ((wx * 13 + wy * 7 + h.seed * 31) % 97) / 97 < dark);
-          E.rect(wx, wy, 4, 5, lit ? '#d8f07a' : '#0a140e');
-        }
-      }
-      for (const px of [30, 120]) { E.rect(px, GY - 110, 3, 110, '#2a1a20'); E.rect(px - 6, GY - 108, 15, 2, '#2a1a20'); }
-      for (let k = 0; k < 4; k++) for (let x = 0; x < 180; x++) E.px(x, GY - 106 + k * 3 + Math.round(Math.sin((x + k * 20) / 30) * 5 + (x - 75) * (x - 75) / 900), '#140a18');
-      E.rect(0, GY, 180, 40, '#26302a'); E.rect(0, GY, 180, 2, '#465a4a');
-      for (let x = 0; x < 180; x += 20) E.rect(x + 4, GY + 9, 10, 2, '#d0c060');
-    },
+    scene(sky,dark,f){ this.city.draw(sky,dark,f); },
     drawBill(x, y, owed, f) {
       E.rect(x - 34, y, 68, 44, '#f4f0e0'); E.rectb(x - 34, y, 68, 44, '#000'); E.rect(x - 34, y + 40, 68, 4, '#d8d0b8');
       E.textC('HOÁ ĐƠN', x, y + 4, '#a00020'); E.rect(x - 26, y + 12, 52, 1, '#999');
@@ -482,12 +345,19 @@
       if(st===4&&ep===1&&s.phase==='play')return this.drawRelay();
       const B = s.boss, T = s.tower, Bi = s.bill;
       if(B&&!s.done){
+        E.glow(B.x+30,B.y+25,42,27,B.hit?'#ffad78':story.color,B.hit ? .43:.18);
         this.enemy(B.x,B.y,B.hp/B.max);
         if ((f >> 3) & 1) for (const ax of [4, 14, 24]) E.rect(B.x + ax * 2 + 2, B.y + 2, 2, 2, '#ffee55');
         if (B.hit) { E.rect(B.x + 6, B.y + 18, 18, 8, '#fff'); E.rect(B.x + 38, B.y + 18, 18, 8, '#fff'); if (s.lastHit === 'dep') { E.text('X', B.x + 13, B.y + 19, '#000'); E.text('X', B.x + 45, B.y + 19, '#000'); } }
       }
       if (T) {
         for (let i = 0; i < 70; i += 2) { const w = 4 + i * 0.25; E.rect(T.x - w, T.y + i, 2, 2, '#1a1a1a'); E.rect(T.x + w - 2, T.y + i, 2, 2, '#1a1a1a'); if (i % 10 === 0) E.rect(T.x - w, T.y + i, w * 2, 1, '#2a2a2a'); }
+        E.glow(T.x,T.y-10,15,15,'#ff394a',.38+.12*Math.sin(f/7));
+        for(let j=0;j<6;j++){
+          const y=T.y+11*j,w=3+j*2.6;
+          E.line(T.x-w,y,T.x+w+1,y+11,'#7e93bc');
+          E.line(T.x+w,y,T.x-w-1,y+11,'#446398');
+        }
         E.rect(T.x - 2, T.y - 8, 4, 10, '#1a1a1a'); E.circ(T.x, T.y - 10, 3, (f >> 3) & 1 ? '#ff2020' : '#600');
         for (const r of [8, 14]) if ((f >> 4) % 2) E.ring(T.x, T.y - 10, r + (f % 16) / 4, '#ff4a4a');
         if (T.hit) E.rect(T.x - 10, T.y + 20, 20, 30, '#ffffff');
@@ -495,18 +365,35 @@
       if(T)this.towerArt(T);
       if(Bi)this.dropArt(Bi);
       if(st===3&&s.done)this.reveal();
-      for (const e of s.en) { E.sprS(BO, e.x - 7, e.y - 7, 2); if (e.slow > 0) { E.rect(e.x - 4, e.y + 5, 3, 3, '#fff'); E.rect(e.x + 2, e.y + 6, 2, 2, '#fff'); } if (e.fl) { e.fl--; E.rect(e.x - 3, e.y - 3, 6, 6, '#fff'); } }
+      for (const e of s.en) {
+        E.glow(e.x,e.y,10,9,e.slow?'#f0b14a':'#952dd0',.35);
+        E.sprS(BO, e.x - 7, e.y - 7, 2); if (e.slow > 0) { E.rect(e.x - 4, e.y + 5, 3, 3, '#fff'); E.rect(e.x + 2, e.y + 6, 2, 2, '#fff'); } if (e.fl) { e.fl--; E.rect(e.x - 3, e.y - 3, 6, 6, '#fff'); } }
       for (const b of s.sh) {
         if (b.k === 'dep') {
+          E.glow(b.x,b.y+3,7,10,'#ff6658',.32);
+          if(!b.back)for(let i=1;i<4;i++)E.rect(b.x-1+i%2,b.y+4+i*2,1.5,1.5,E.mix('#ffad85','#ba465d',i/4));
           if(b.mirror)E.ring(b.x,b.y,8,story.color);
           if ((b.r >> 2) & 1) E.sprS(DEP, b.x - 5, b.y - 6, 2); else { E.rect(b.x - 6, b.y - 4, 12, 8, '#ff4a4a'); E.rect(b.x - 2, b.y - 2, 4, 4, '#ffd0d0'); } }
-        else if (b.k === 'xoi') { E.circ(b.x, b.y, 3, '#fff'); E.px(b.x + 1, b.y - 1, '#ff4a2a'); }
+        else if (b.k === 'xoi') { E.glow(b.x,b.y,7,7,'#ffbb65',.45); E.circ(b.x,b.y,3.5,'#c77336'); E.circ(b.x, b.y-.5, 3, '#fff4cd'); E.px(b.x + 1, b.y - 1, '#ff4a2a'); }
         else if (b.k === 'bip') E.text('BÍP', b.x - 5, b.y, '#ffee55', 1, '#402000');
         else for (let i = -b.w; i <= b.w; i++) { const y = b.y + (i * i) / (b.w * 2.2); E.px(b.x + i, y, '#bfe8ff'); E.px(b.x + i, y + 1, '#5a8ae0'); }
       }
-      for (const q of s.eb) { E.rect(q.x - 7, q.y - 4, 15, 8, '#2a0010'); E.text(['','404','404','+1','<<','08'][ep],q.x-(ep<=2?5:4),q.y-2,s.distort?story.color:'#ff6969'); }
+      for (const q of s.eb) {         E.glow(q.x,q.y,12,7,'#ff1750',.32);
+        E.rect(q.x-7.5,q.y-4.5,16,9,'#a83047');
+        E.rect(q.x-7,q.y-4,15,8,'#2a0010'); E.text(['','404','404','+1','<<','08'][ep],q.x-(ep<=2?5:4),q.y-2,s.distort?story.color:'#ff6969'); }
       const H = this.hero();
-      if (!E.dead && !s.ult && (s.inv === 0 || (s.inv >> 2) & 1)) E.sprS(H.spr, s.x - H.spr.w, GY - H.spr.h * 2 + (s.done ? -Math.abs(Math.sin(f / 6)) * 6 : 0), 2);
+      if(!E.dead&&!s.ult){
+        E.oval(s.x,GY-.5,H.spr.w*1.18,2,'#060916');
+        E.glow(s.x,GY-12,21,21,H.col,.18);
+        if(s.direction)for(let j=0;j<4;j++){
+          const d=(f*2+j*5)%15;
+          E.rect(s.x-s.direction*(8+d),GY-1.5-j*1.3,2+j%2,.5,E.mix(H.col,'#0e0f28',d/16));
+        }
+        if(s.inv===0||(s.inv>>2)&1){
+          const y=s.done?-Math.abs(Math.sin(f/6))*6:s.direction?-Math.abs(Math.sin(f/4))*1.35:0;
+          E.sprS(H.spr,s.x-H.spr.w,GY-H.spr.h*2+y,2,s.direction<0);
+        }
+      }
       if (s.ult) { const k = s.ult; for (let i = 0; i < 4; i++) { const hx = 22 + i * 45; E.sprS(HEROES[i].spr, hx - HEROES[i].spr.w, GY - 36 - Math.max(0, Math.sin(Math.min(1, k / 30) * 3.14) * 30), 2); if (k > 30 && k < 60 && B) { E.line(hx, GY - 40, B.x + 30, B.y + 30, HEROES[i].col); E.line(hx + 1, GY - 40, B.x + 31, B.y + 30, '#fff'); } } }
       E.drawParts();
       E.off(0, 0);

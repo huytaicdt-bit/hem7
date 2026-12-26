@@ -15,6 +15,7 @@
     6:[14,16,16,30,17,17,14],7:[31,1,2,4,8,8,8],8:[14,17,17,14,17,17,14],
     9:[14,17,17,15,1,1,14],' ':[0], '!':[4,4,4,4,4,0,4], '?':[14,17,1,2,4,0,4],
     '.':[0,0,0,0,0,0,4],',':[0,0,0,0,0,4,4,8],':':[0,4,4,0,4,4,0],
+    '(':[2,4,8,8,8,4,2],')':[8,4,2,2,2,4,8],'"':[10,10,10],
     '/':[1,1,2,4,8,16,16],'-':[0,0,0,14],'+':[0,4,4,31,4,4],
     '<':[0,2,4,8,4,2],'>':[0,8,4,2,4,8],'%':[25,25,2,4,8,19,19]
   };
@@ -39,6 +40,18 @@
     const glyph={points,width:narrow?4:diacritics.includes('\u031b')?7:6};
     cache.set(ch,glyph);return glyph;
   }
+  // Kiểu chữ nhỏ dùng cùng nét và dấu với chữ tiêu đề ở độ phân giải gốc.
+  E.compact=(ch,x,y,c,k)=>{
+    if(!letters[ch.normalize('NFD')[0]])return false;
+    const glyph=character(ch);
+    for(const [dx,dy] of glyph.points){
+      const top=dy<0?dy:Math.round(dy*10/7);
+      const bottom=dy<0?dy+1:Math.round((dy+1)*10/7);
+      const left=Math.round(dx*1.2),right=Math.round((dx+1)*1.2);
+      E.rect(x+left*k/2,y+top*k/2,(right-left)*k/2,(bottom-top)*k/2,c);
+    }
+    return true;
+  };
   const lettersOf=str=>Array.from(String(str).toUpperCase().normalize('NFC'),character);
   E.typeWidth=(str,k=1)=>Math.max(0,lettersOf(str).reduce((w,g)=>w+g.width,0)-1)*k;
   E.type=(str,x,y,c,k=1)=>{
@@ -87,7 +100,12 @@ globalThis.H7UI=function(E,stories){
     const w=180-2*inset;
     panel(inset,y+2,w,22,navy,navy);
     panel(inset,y,w,22,selected?E.mix(col,navy,.28):'#405779',bg);
+    for(let j=2;j<20;j++)r(inset+1,y+j,w-2,1,E.mix(bg,selected?'#ffffff':steel,(20-j)*(selected ? .013:.004)));
     if(selected){
+      for(let i=0;i<4;i++){
+        const x=inset+w-9-i*4;
+        line(x,y+4,x-7,y+17,E.mix(bg,navy,.14));
+      }
       r(inset+3,y+1,w-6,1,E.mix(col,paper,.57));r(inset+2,y+19,w-4,2,E.mix(col,navy,.32));
       triangle(inset+8+(tick>>5)%2,y+6,navy);
     }
@@ -99,30 +117,41 @@ globalThis.H7UI=function(E,stories){
     const width=E.typeWidth(left,2)+E.typeWidth(right,2)+8,x=(180-width)/2;
     for(let i=0;i<30;i++)px((23*i)%180,(i*13+7)%22,i%3===0?steel:'#273b59');
     const logo=(s,x,c)=>{
-      write(s,x+1,14,'#02050f',2);write(s,x,12,E.mix(c,navy,.54),2);
-      write(s,x,10,j=>j<2?E.mix(c,paper,.35):j<5?c:E.mix(c,navy,.12),2);
+      write(s,x+1,14,'#02050f',2);write(s,x+.5,12.5,E.mix(c,navy,.67),2);
+      write(s,x,11.5,E.mix(c,navy,.44),2);
+      write(s,x,10,j=>j<2?E.mix(c,'#ffffff',.55):j<4?c:E.mix(c,navy,.07*(j-3)),2);
     };
+    E.glow(50,18,67,18,a,.12);
     logo(left,x,a);logo(right,x+E.typeWidth(left,2)+8,paper);
     for(const dx of [3,175])for(let j=0;j<3;j++)r(dx-1,14+j*3,3,1,(j+(t>>4))%3===0?a:'#44668a');
   }
   function menu(t,cleared,muted){
     const id=E.game.episode,story=stories[id],a=story.color;
     E.off(0,0);E.game.preview(t);
-    E.buf.copyWithin(180*21,0,180*137);
+    E.buf.copyWithin(E.W*42,0,E.W*274);
     E.grad(0,32,[navy,story.sky[0]]);
     title(t,a);
     r(0,156,180,164,navy);r(0,155,180,1,a);
     // Tựa truyện và tiến độ nằm trong phần trời, để cả năm hàng đều chạm được.
-    panel(5,34,32,14,'#485975',navy);
-    small(cleared.size+'/5',17,39,paper);check(25,41,a);
+    panel(5,34,39,14,'#485975',navy);
+    small(id===6?'5 TRUYỆN':'BẢN GỐC',24,39,paper);
     panel(155,34,20,16,'#485975',navy);speaker(159,37,muted,paper);
     const hook=E.lines(story.hook,166,E.textW);
     hook.forEach((row,i)=>small(row,90,(hook.length===3?161:165)+i*10,pale));
+    if(story.classic){
+      mid('NGÀY MẤT SÓNG',90,205,a,2);
+      small('BẢN GỐC  /  4 MÀN',90,229,pale);
+      button('CHỌN 5 TRUYỆN',250,false,t);
+      button('CHƠI BẢN GỐC',285,true,t);
+      small('KỶ LỤC '+E.best,90,312,steel);
+      return;
+    }
     const cursor=(t>>4)%2;
     for(let i=1;i<=5;i++){
       const y=189+(i-1)*19,active=i===id,c=stories[i].color;
       if(active){
-        panel(5,y,170,18,c,E.mix(navy,c,.19));
+        panel(5,y,170,18,c,E.mix(navy,c,.16));
+        for(let i=0;i<164;i++)r(8+i,y+1,1,16,E.mix(navy,c,.31-.21*i/164));
         triangle(9+cursor,y+5,c);
       }else r(9,y+17,162,1,'#223049');
       E.text(num(i),18,y+7,active?paper:steel);
@@ -131,7 +160,7 @@ globalThis.H7UI=function(E,stories){
       else if(!active)r(165,y+8,3,3,c);
     }
     button('CHƠI TRUYỆN '+num(id),285,true,t);
-    small(E.best?'KỶ LỤC '+E.best+'   /   4 MÀN':'CHỌN TRUYỆN  /  SPACE ĐỂ CHƠI',90,312,steel);
+    small((cleared.size-Number(cleared.has(6)))+'/5   /   '+(E.best?'KỶ LỤC '+E.best:'SPACE ĐỂ CHƠI'),90,312,pale);
   }
   function modal(state,t,muted){
     const a=tone(),s=E.game.s,pause=state.kind==='pause',won=state.kind==='won';

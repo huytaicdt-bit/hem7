@@ -1,5 +1,5 @@
 // Pixel art chung cho bìa, cảnh chuyện và các màn chơi.
-globalThis.H7Art = function({E,ep,story,HEROES,WHO,BA,CO,XEOM,ONG,CU,VUA,DEP,BO,wrap,wifiIcon}){
+globalThis.H7Art = function({E,ep,story,HEROES,WHO,BA,CO,XEOM,ONG,CU,VUA,DEP,BO,wifiIcon}){
   const {rect:r,rectb:box,circ:dot,textC:txt,line,px,sprS:sp,ring}=E;
   const ink='#090e20',white='#fff6df',yellow='#ffd878',red='#ff555f',a=story.color;
   const frame=(x,y,w,h,c=a,b=ink)=>{r(x,y,w,h,b);box(x,y,w,h,c);};
@@ -24,6 +24,7 @@ globalThis.H7Art = function({E,ep,story,HEROES,WHO,BA,CO,XEOM,ONG,CU,VUA,DEP,BO,
     }
   }
   function router(x,y){
+    E.glow(x,y+10,24,12,'#7bffc5',.2);
     sp(CU,x-17,y,2);r(x+11,y+2,4,3,yellow);px(x-10,y+11,E.frame%30<15?a:white);
   }
   function clock(x,y,time){
@@ -71,33 +72,8 @@ globalThis.H7Art = function({E,ep,story,HEROES,WHO,BA,CO,XEOM,ONG,CU,VUA,DEP,BO,
     }
     E.spr(BA,84,y+30,true,undefined,true);
   }
-  function street(y){
-    // Mái ngói, bảng xôi, cửa chớp và chòi gác.
-    for(let i=0;i<4;i++){
-      const x=i*48-5,h=44+(i%2)*9;
-      r(x,y-h,47,h,['#17203b','#272040','#122f43','#23203d'][i]);
-      for(let j=0;j<3;j++){
-        const X=x+6+j*13;
-        r(X,y-h+5,8,11,'#0b142a');
-        r(X+1,y-h+6,6,7,((i+j)%3? '#de8660':'#414261'));
-        r(X+3,y-h+6,1,7,'#19273e');
-        r(X,y-h+14,9,2,'#384062');
-      }
-      r(x-1,y-h-2,49,3,'#0b0f25');r(x,y-h-3,46,1,'#51758c');
-      r(x+5,y-22,35,22,'#090d20');
-      for(let j=0;j<7;j++)r(x+5,y-20+j*3,35,1,'#223348');
-      for(let j=0;j<8;j++)r(x+j*6,y-25,6,j%2?4:5,j%2?'#cc595c':'#f4b679');
-    }
-    r(11,y-34,27,9,'#872040');txt('XÔI',24,y-32,white);
-    r(140,y-34,35,9,'#1e6573');txt('GIỮ XE',158,y-32,white);
-    r(0,y,180,30,'#11172a');r(0,y+1,180,2,'#48435c');
-    for(let i=0;i<10;i++){r(i*23,y+9,11,1,'#774853');r(i*21+9,y+12,7,1,'#3b4564');}
-  }
-  function fallen(x,y){
-    for(let j=0;j<ONG.h;j++)for(let i=0;i<ONG.w;i++){
-      const c=ONG.d[j*ONG.w+i]; if(c)r(x-18+j*2,y-2-i*2,2,2,c);
-    }
-  }
+  function street(y){ E.game.city.street(y); }
+  function fallen(x,y){E.sideways(ONG,x-18,y-24,2);}
   function viewerArt(count){
     frame(38,24,104,74,a,'#21112c');
     r(43,29,28,11,'#d22255');txt('LIVE',57,32,white);
@@ -107,7 +83,10 @@ globalThis.H7Art = function({E,ep,story,HEROES,WHO,BA,CO,XEOM,ONG,CU,VUA,DEP,BO,
   }
   function renderArt(code,g){
     const f=E.frame, z=bob(),s=g.s;
-    if(code==='boss')g.enemy(60,40+z,1);
+    if(code==='flash')bolt(90,19,144,247);
+    if(code==='night')clock(90,49,'21:00');
+    if(code==='battery'){frame(55,37,70,33,red);r(125,47,4,14,red);r(58,40,3,27,red);txt('1%',90,48,white,2);}
+    if(['fall','snore','boss'].includes(code))g.enemy(60,40+z,1);
     if(code==='clock'||code==='watch'||code==='strike'||code==='dawn'||code==='sleep'){
       clock(90,35,code==='clock'?'21:00':code==='dawn'?'21:02':'21:01');
       if(code==='clock')label('LẦN 100',90,76);
@@ -121,7 +100,9 @@ globalThis.H7Art = function({E,ep,story,HEROES,WHO,BA,CO,XEOM,ONG,CU,VUA,DEP,BO,
       for(let i=0;i<9;i++)r(x,82+i,i*.7+1,1,a);
       for(let i=0;i<4;i++)r(0,25+(i*59+f)%205,180,1,'#425567');
     }
-    if(code==='tape'){router(90,50+z);label('NHÀ BÀ TƯ',90,82,yellow);}
+    if(code==='online'){router(90,63);for(const d of [12,18,24])ring(90,58,d+E.frame%20*.15,a);}
+    if(code==='crack'){sp(DEP,80,45,4);label('BỐP!',90,82,yellow);}
+    if(code==='tape'||code==='old'){router(90,50+z);label('NHÀ BÀ TƯ',90,82,yellow);}
     if(code==='shifts'){frame(30,24,120,77,yellow);['BẢNG PHÂN CA','T2   BÀ TƯ','T3   CÔ BA','T4   CHÚ SÁU','CA ĐÊM   ...'].forEach((t,i)=>txt(t,90,32+i*14,i===0?yellow:white));router(139,83);}
     if(code==='echo'){
       for(let i=0;i<3;i++){frame(9+i*55,30,51,58);fallen(35+i*55,65);txt('21:01',35+i*55,74,white);}
@@ -170,37 +151,33 @@ globalThis.H7Art = function({E,ep,story,HEROES,WHO,BA,CO,XEOM,ONG,CU,VUA,DEP,BO,
   return {
     preview(t){
       E.off(0,0);E.frame=t;
-      this.scene('red',.2,t);
-      dot(134,46,29,E.mix(story.sky[2],a,.24));dot(134,46,23,a);
-      dot(129,39,22,story.sky[1]);
-      for(let i=0;i<14;i++){
-        let x=i*14,h=15+(i*31)%35;
-        r(x,112-h,13,h,'#151c39');for(let j=0;j<4;j++)r(x+3+j%2*6,117-h+Math.floor(j/2)*9,3,4,'#886764');
-      }
+      this.city.banner(t);
       if(ep===1){if(t%113<12)bolt(90,0,123,91);rain(1,0,0,180,120);clock(69,26,'21:01');}
       if(ep===2){world(0);sp(DEP,120,44+bob(),3);}
       if(ep===3){cam(70,25+bob());for(let i=0;i<7;i++)heart(104+i*5,71-(t/4+13*i)%61,a);}
-      if(ep===4){rain(-1);cam(72,22);label('REC',111,32,red);}
+      if(story.classic){this.enemy(55,13+bob(),1);}
+      else if(ep===4){rain(-1);cam(72,22);label('REC',111,32,red);}
       if(ep===5)picture(33,9,96,52);
-      for(let x=0;x<180;x++){const y=49+x/20+9*Math.sin(x/60);px(x,y,ink);px(x,y+4,ink);}
-      street(126);
+
       for(let i=0;i<4;i++){
         const hero=HEROES[[[0],[1,2,0,3],[3,2,0,1],[3,0,1,2],[0,1,2,3],[3,2,0,1]][ep][i]].spr;
         const X=[18,54,97,148][i],k=i===2?4:i===1?3:2;
+        E.oval(X,132,k*5,1.8,ink);
         sp(hero,X-Math.floor(hero.w*k/2),132-hero.h*k+(i===2?bob():0),k,i===3);
       }
       if(ep===1)router(138,117);
     },
     drawCut(){
       const s=this.s,f=E.frame,[who,speech,code]=s.lines[s.li],h=WHO[who];
-      this.scene(code==='dawn'||code==='shifts'||code==='stairs'?'dawn':'red',.32,f);
+      this.scene(code==='online'||code==='dawn'||code==='shifts'||code==='stairs'?'dawn':'red',.32,f);
       street(277);
       if(ep===1&&s.step<8)rain(1);
-      const cast=code==='meal'||code==='record'?[0,1]:s.step===0?[[0],[0,3],[0],[0,1],[0,2,3],[0,1]][ep]:[0,1,2,3];
+      const cast=story.classic?(s.step===9?[2]:s.step===2?[0,1,2]:[0,1,2,3]):code==='meal'||code==='record'?[0,1]:s.step===0?[[0],[0,3],[0],[0,1],[0,2,3],[0,1]][ep]:[0,1,2,3];
       cast.forEach((id,i)=>{
         const hero=HEROES[id],x=90+(i-(cast.length-1)/2)*42;
-        const down=id===3&&['rewind','sleep','dawn'].includes(code);
-        if(down){fallen(x,280);if(code!=='rewind')txt('Z Z',x,235+bob(),white);}
+        E.oval(x,277,14,2,ink);
+        const down=id===3&&['rewind','sleep','dawn','snore','crack','old','fall'].includes(code);
+        if(down){fallen(x,280);if(code!=='rewind'&&code!=='fall')txt('Z Z',x,235+bob(),white);}
         else sp(hero.spr,x-hero.spr.w,241+(hero.spr===h.spr?bob():0),2);
       });
       renderArt(code,this);
@@ -220,14 +197,17 @@ globalThis.H7Art = function({E,ep,story,HEROES,WHO,BA,CO,XEOM,ONG,CU,VUA,DEP,BO,
     },
     enemy(x,y,hp){
       sp(VUA,x,y,2);
+      for(const dx of [9,30,51])E.glow(x+dx,y+3,5,5,'#ff3f56',.48+.16*Math.sin(E.frame/7));
+      for(const dx of [16,44])E.glow(x+dx,y+21,10,6,'#ff2142',.2);
       if(ep===1&&hp<.5){router(x+30,y+10);r(x+36,y+6,9,3,yellow);}
       if(ep===2){r(x+8,y+12,44,20,'#291942');txt('404',x+30,y+17,a,2);}
       if(ep===3){wheel(x+30,y+22);heart(x+50,y+2,red);if(this.s.bonus)bowl(x+30,y+22);}
-      if(ep===4){r(x+11,y+30,38,11,white);txt('NỢ 300K',x+30,y+33,red);}
+      if(ep===4&&!story.classic){r(x+11,y+30,38,11,white);txt('NỢ 300K',x+30,y+33,red);}
       if(ep===5){for(let j=0;j<5;j++)r(x+7+j*10,y+6,5,3,yellow);txt('00:08',x+30,y+33,white);}
     },
     reveal(){
       const s=this.s,x=s.boss.x+30,y=46;
+      if(story.classic){this.enemy(x-30,y,.2);return;}
       if(ep===3){const p=Math.min(1,(s.t-s.done)/55);frame(20,20,140,6,red);r(21,21,p*138,4,red);this.enemy(x-30,39+Math.sin(p*12)*8,1);label('XEM LẠI!',90,105,red);}
       else if(ep===2){sp(DEP,x-21,y,3);sp(DEP,x+2,y,3);label('LỖI 404',90,106,white);}
       else if(ep===5)picture(45,25,90,60);
@@ -241,7 +221,7 @@ globalThis.H7Art = function({E,ep,story,HEROES,WHO,BA,CO,XEOM,ONG,CU,VUA,DEP,BO,
       }
       if(ep===1&&st===1&&s.t%71===1){s.predict=E.R.range(30,150);}
       if(st<4){
-        if(ep===4)s.distort=Math.max(0,48-(s.t+48)%360);
+        if(ep===4&&!story.classic)s.distort=Math.max(0,48-(s.t+48)%360);
         if(ep===5)s.distort=Math.max(0,74-(s.t+74)%480);
         if((ep===4&&s.distort===48)||(ep===5&&s.distort===74))E.sfx(ep===4?'swap':'spoon');
       }
@@ -253,7 +233,7 @@ globalThis.H7Art = function({E,ep,story,HEROES,WHO,BA,CO,XEOM,ONG,CU,VUA,DEP,BO,
         if(ep===1&&s.t%71>0&&s.t%71<=20&&s.predict){
           txt('V',s.predict,25,yellow,1,ink);
         }
-        if(s.warning>0){
+        if(s.warning>0&&!story.classic){
           const j=s.lastNote/5;
           const msg=[null,['','ĐỢT SAU Ở DẤU V','LẦN 98...','ĐỪNG RA CHÒI!'],['','HAI HẺM','HAI BÀ TƯ','MỘT ĐỊA CHỈ'],['','BÀ ƠI NỮA ĐI!','THẢ TIM!','ĐÃ BÁN 0 PHẦN'],['','MƯA BAY LÊN?','CUỘN BĂNG CŨ','XÔI TỰ NHẢY?'],['','LỒNG BÀN XANH','NỒI CÁ KHO','QUẠT GÃY CÁNH']][ep][j];
           label(msg,90,41);
@@ -293,7 +273,7 @@ globalThis.H7Art = function({E,ep,story,HEROES,WHO,BA,CO,XEOM,ONG,CU,VUA,DEP,BO,
         }
       }
       if(ep===3)for(let i=0;i<10;i++)heart(i*29%176,260-(f/2+i*31)%236,'#932456');
-      if(ep===4)rain(st===4?1:-1);
+      if(ep===4&&!story.classic)rain(st===4?1:-1);
       if(ep===5){
         if(st===1&&s.kills>=5)picture(50,60,80,51,Math.floor(s.kills/5));
         if(st===2&&s.tower){picture(45,50,90,59);r(0,176,180,Math.ceil((1-s.tower.hp/92)*3),a);}
@@ -302,7 +282,7 @@ globalThis.H7Art = function({E,ep,story,HEROES,WHO,BA,CO,XEOM,ONG,CU,VUA,DEP,BO,
     },
     towerArt(T){
       let x=T.x,y=T.y+16;
-      if(ep===3||ep===4){cam(x,y);if(this.s.bonus)bowl(x,y+11);}
+      if(ep===3||(ep===4&&!story.classic)){cam(x,y);if(this.s.bonus)bowl(x,y+11);}
       if(ep===1){label('21:01',x,y+12,yellow);if(T.hp<55)E.spr(ONG,x-6,y+27);}
       if(ep===2){frame(x-12,y,24,20);txt('7',x,y+5,white,2);}
       if(ep===5)label('00:08',x,y+7,yellow);
@@ -329,7 +309,7 @@ globalThis.H7Art = function({E,ep,story,HEROES,WHO,BA,CO,XEOM,ONG,CU,VUA,DEP,BO,
       r(0,15,180,20,ink);
       const max=[0,0,3,300,300,8][ep];
       frame(18,17,144,6,a);r(19,18,142*n/max,4,a);
-      txt(['','','MẢNH BẢNG '+n+'/3','ĐÃ GIAO '+n+'/300  -  XEM '+Math.max(1,300-n),'THU HỒI '+n+'/300K','ĐÃ LƯU '+n+'/8 GIÂY'][ep],90,26,white,1,ink);
+      txt(['','','MẢNH BẢNG '+n+'/3','ĐÃ GIAO '+n+'/300  -  XEM '+Math.max(1,300-n),(story.classic?'ĐÃ GÓP ':'THU HỒI ')+n+'/300K','ĐÃ LƯU '+n+'/8 GIÂY'][ep],90,26,white,1,ink);
     },
     drawRelay(){
       const s=this.s;

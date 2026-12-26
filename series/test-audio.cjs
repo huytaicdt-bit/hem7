@@ -1,14 +1,14 @@
 // So sánh trực tiếp với bản nhạc nhúng trong tệp gốc.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const old=vm.createContext({});
-for(const m of fs.readFileSync(path.join(__dirname,'..','hem7avenfer.html'),'utf8').matchAll(/<script>([\s\S]+?)<\/script>/g))vm.runInContext(m[1],old);
-require('./engine');require('./stories');require('./interface');require('./art');require('./game');
+for(const m of fs.readFileSync(path.join(__dirname,'..','legacy','hem7avenfer.html'),'utf8').matchAll(/<script>([\s\S]+?)<\/script>/g))vm.runInContext(m[1],old);
+require('./engine');require('./atlas');require('./city');require('./stories');require('./classic');require('./interface');require('./art');require('./game');
 const base=old.E.game.song,origin=old.E.compose(base);
 for(const [id,def] of Object.entries(old.E.game.sfx)){
   assert.equal(JSON.stringify(E.game.sfx[id]),JSON.stringify(def),id);
 }
 const mixes=new Map();
-for(let i=1;i<=5;i++){
+for(let i=1;i<=6;i++){
   E.game.select(i);
   assert.equal(JSON.stringify(E.game.song),JSON.stringify(base));
   for(let j=1;j<=4;j++){

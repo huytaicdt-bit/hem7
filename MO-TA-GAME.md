@@ -1,13 +1,13 @@
 # Hẻm 7 Avenjer: Ngày Mất Sóng
 
-> Đây là mô tả bản gốc. Mở [bộ 5 truyện mới](index.html) hoặc đọc [hướng dẫn chơi](HUONG-DAN-CHOI.md). Bản gốc vẫn chơi được tại [hem7avenfer.html](hem7avenfer.html).
+> Mở [Ngày Mất Sóng 32-bit](hem7avenfer.html), [màn chọn truyện](index.html) hoặc [hướng dẫn chơi](HUONG-DAN-CHOI.md). Bản 16-bit lưu tại [legacy/hem7avenfer.html](legacy/hem7avenfer.html).
 
-Game hành động 16-bit chạy trên trình duyệt, chơi được cả trên máy tính và điện thoại. Một biệt đội hàng xóm đời thường của Hẻm 7 đứng lên cứu con hẻm (và "cả thế giới") khỏi thảm hoạ mất wifi. Đây là trò nhại các khuôn mẫu chung của phim biệt đội siêu anh hùng; mọi nhân vật, cốt truyện, hình ảnh và âm thanh đều tự làm.
+Game hành động pixel art 32-bit chạy trên trình duyệt, chơi được cả trên máy tính và điện thoại. Một biệt đội hàng xóm đời thường của Hẻm 7 đứng lên cứu con hẻm (và "cả thế giới") khỏi thảm hoạ mất wifi. Đây là trò nhại các khuôn mẫu chung của phim biệt đội siêu anh hùng; mọi nhân vật, cốt truyện, hình ảnh và âm thanh đều tự làm.
 
 - **Thể loại:** hành động bắn tự động, có cốt truyện, 4 màn
-- **Thời lượng:** khoảng 2 phút 20 giây cho một lượt thắng
+- **Thời lượng:** khoảng 2 phút 30 giây khi máy tự chơi, thay đổi theo tốc độ đọc thoại
 - **Tông màu:** xanh lá tối, u ám
-- **Tệp bản gốc:** mở `hem7avenfer.html` để chơi. Mã của bản gốc cũng được lưu riêng ở `game.js`.
+- **Đồ họa** dùng khung dọc 360 × 640. Bản 32-bit nằm trong `series/`. Tệp `game.js` ở thư mục gốc lưu mã cũ để tham khảo.
 
 ## Nhân vật
 
@@ -56,11 +56,11 @@ Game hành động 16-bit chạy trên trình duyệt, chơi được cả trên
 
 ## Kiểm thử
 
-- Máy tự chơi 5 lượt: cả 5 lần đều thắng, mỗi lượt khoảng 2 phút 20 giây.
-- Đứng yên không chơi thì thua ở màn 2.
+- Bản Ngày Mất Sóng 32-bit thắng cả 4 lượt tự chơi, mất 147–153 giây mỗi lượt.
+- Kiểm tra bằng `node series/test.cjs --full`.
 
 ## Lưu ý khi đăng
 
-- Tên game đặt ở một chỗ trong mã (`title` trong `game.js`), đổi nhanh nếu cần.
+- Tên truyện được cấu hình trong `series/classic.js` và `series/stories.js`.
 - Tên "Avenjer" đọc gần tên thương hiệu phim; có thể bị khiếu nại khi đăng game hoặc bật kiếm tiền. Không dùng tên, logo, kiểu chữ, nhạc, câu thoại hay nhân vật của phim gốc trong game, ảnh bìa và mô tả.
 - Video trailer hiện có (`videos_v8/11-biet-doi-hem-7-trailer-vi-khong-loi.mp4`) vẫn ghi tên cũ "Biệt Đội Hẻm 7: Ngày Mất Sóng" và tông màu cũ.
