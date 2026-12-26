@@ -1,0 +1,173 @@
+// Chữ 5 x 7 cho nhãn lớn. Dấu thanh được ghép từ từng điểm trên lưới.
+(function(E){
+  const letters={
+    A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[15,16,16,16,16,16,15],
+    D:[30,17,17,17,17,17,30],Đ:[30,9,9,29,9,9,30],E:[31,16,16,30,16,16,31],
+    F:[31,16,16,30,16,16,16],G:[15,16,16,23,17,17,15],H:[17,17,17,31,17,17,17],
+    I:[14,4,4,4,4,4,14],J:[7,2,2,2,2,18,12],K:[17,18,20,24,20,18,17],
+    L:[16,16,16,16,16,16,31],M:[17,27,21,21,17,17,17],N:[17,25,25,21,19,19,17],
+    O:[14,17,17,17,17,17,14],P:[30,17,17,30,16,16,16],Q:[14,17,17,17,21,18,13],
+    R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],
+    U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],
+    X:[17,17,10,4,10,17,17],Y:[17,17,10,4,4,4,4],Z:[31,1,2,4,8,16,31],
+    0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],2:[14,17,1,6,8,16,31],
+    3:[30,1,1,14,1,1,30],4:[2,6,10,18,31,2,2],5:[31,16,16,30,1,1,30],
+    6:[14,16,16,30,17,17,14],7:[31,1,2,4,8,8,8],8:[14,17,17,14,17,17,14],
+    9:[14,17,17,15,1,1,14],' ':[0], '!':[4,4,4,4,4,0,4], '?':[14,17,1,2,4,0,4],
+    '.':[0,0,0,0,0,0,4],',':[0,0,0,0,0,4,4,8],':':[0,4,4,0,4,4,0],
+    '/':[1,1,2,4,8,16,16],'-':[0,0,0,14],'+':[0,4,4,31,4,4],
+    '<':[0,2,4,8,4,2],'>':[0,8,4,2,4,8],'%':[25,25,2,4,8,19,19]
+  };
+  const marks={
+    '\u0302':[[2,-3],[1,-2],[3,-2]],'\u0306':[[1,-3],[3,-3],[2,-2]],
+    '\u0301':[[3,-3],[2,-2]],'\u0300':[[1,-3],[2,-2]],'\u0309':[[2,-4],[3,-4],[3,-3],[2,-2]],
+    '\u0303':[[0,-2],[1,-3],[2,-3],[3,-2],[4,-3]],'\u0323':[[2,8]],
+    '\u031b':[[4,0],[5,-1],[5,-2]]
+  };
+  const cache=new Map();
+  function character(ch){
+    if(cache.has(ch))return cache.get(ch);
+    const [base,...diacritics]=ch.normalize('NFD');
+    const rows=letters[base]||letters['?'],points=[];
+    const narrow=' .,:!'.includes(base);
+    rows.forEach((row,y)=>{for(let x=0;x<5;x++)if(row&(16>>x))points.push([x-(narrow?1:0),y]);});
+    const stacked=diacritics.includes('\u0302')||diacritics.includes('\u0306');
+    for(const m of diacritics){
+      const shift=stacked&&!['\u0302','\u0306','\u0323','\u031b'].includes(m);
+      for(const [x,y] of marks[m]||[])points.push([x+(shift?1:0),y-(shift?2:0)]);
+    }
+    const glyph={points,width:narrow?4:diacritics.includes('\u031b')?7:6};
+    cache.set(ch,glyph);return glyph;
+  }
+  const lettersOf=str=>Array.from(String(str).toUpperCase().normalize('NFC'),character);
+  E.typeWidth=(str,k=1)=>Math.max(0,lettersOf(str).reduce((w,g)=>w+g.width,0)-1)*k;
+  E.type=(str,x,y,c,k=1)=>{
+    for(const g of lettersOf(str)){
+      for(const [dx,dy] of g.points)E.rect(x+dx*k,y+dy*k,k,k,typeof c==='function'?c(dy):c);
+      x+=g.width*k;
+    }
+  };
+  E.center=(str,x,y,c,k=1)=>E.type(str,Math.round(x-E.typeWidth(str,k)/2),y,c,k);
+  E.lines=(str,width,measure=E.typeWidth)=>{
+    const out=[];let row='';
+    for(const word of str.split(' ')){
+      const tmp=row?row+' '+word:word;
+      if(row&&measure(tmp)>width){out.push(row);row=word;}else row=tmp;
+    }
+    return row?out.concat(row):out;
+  };
+})(globalThis.E);
+
+globalThis.H7UI=function(E,stories){
+  const {rect:r,rectb:box,line,px,textC:small,center:mid,type:write}=E;
+  const navy='#070c1b',paper='#fff9e0',steel='#7994b4',pale='#bbcee8',gold='#ffda76';
+  const num=n=>String(n).padStart(2,'0');
+  const tone=()=>stories[E.game.episode].color;
+  function panel(x,y,w,h,col,fill){
+    r(x+2,y,w-4,h,col);r(x,y+2,w,h-4,col);
+    r(x+2,y+1,w-4,h-2,fill);r(x+1,y+2,w-2,h-4,fill);
+  }
+  function triangle(x,y,c){
+    for(let j=0;j<=4;j++)r(x+j,y+j,1,9-j*2,c);
+  }
+  function check(x,y,c){
+    for(let d=0;d<2;d++){line(x,y+d,x+2,y+2+d,c);line(x+2,y+2+d,x+7,y-3+d,c);}
+  }
+  function speaker(x,y,muted,c){
+    r(x,y+3,3,5,c);for(let i=0;i<4;i++)r(x+2+i,y+3-i,1,5+2*i,c);
+    if(muted){line(x+8,y+3,x+12,y+7,'#ff7685');line(x+12,y+3,x+8,y+7,'#ff7685');}
+    else{r(x+8,y+3,1,5,c);r(x+11,y+3,1,5,c);px(x+10,y+2,c);px(x+10,y+8,c);}
+  }
+  function controls(muted){
+    panel(137,1,19,15,'#415477','#14223a');speaker(140,3,muted,paper);
+    panel(159,1,19,15,'#415477','#14223a');r(165,5,2,7,paper);r(170,5,2,7,paper);
+  }
+  function button(text,y,selected,tick,inset=8){
+    const col=tone(),bg=selected?col:'#18233c',fg=selected?navy:paper;
+    const w=180-2*inset;
+    panel(inset,y+2,w,22,navy,navy);
+    panel(inset,y,w,22,selected?E.mix(col,navy,.28):'#405779',bg);
+    if(selected){
+      r(inset+3,y+1,w-6,1,E.mix(col,paper,.57));r(inset+2,y+19,w-4,2,E.mix(col,navy,.32));
+      triangle(inset+8+(tick>>5)%2,y+6,navy);
+    }
+    mid(text,90,y+8,fg);
+  }
+  function title(t,a){
+    // Hai lớp bóng đổ vuông, từng hàng chữ được tô trên cùng lưới với nhân vật.
+    const left='HẺM 7',right='AVENJER';
+    const width=E.typeWidth(left,2)+E.typeWidth(right,2)+8,x=(180-width)/2;
+    for(let i=0;i<30;i++)px((23*i)%180,(i*13+7)%22,i%3===0?steel:'#273b59');
+    const logo=(s,x,c)=>{
+      write(s,x+1,14,'#02050f',2);write(s,x,12,E.mix(c,navy,.54),2);
+      write(s,x,10,j=>j<2?E.mix(c,paper,.35):j<5?c:E.mix(c,navy,.12),2);
+    };
+    logo(left,x,a);logo(right,x+E.typeWidth(left,2)+8,paper);
+    for(const dx of [3,175])for(let j=0;j<3;j++)r(dx-1,14+j*3,3,1,(j+(t>>4))%3===0?a:'#44668a');
+  }
+  function menu(t,cleared,muted){
+    const id=E.game.episode,story=stories[id],a=story.color;
+    E.off(0,0);E.game.preview(t);
+    E.buf.copyWithin(180*21,0,180*137);
+    E.grad(0,32,[navy,story.sky[0]]);
+    title(t,a);
+    r(0,156,180,164,navy);r(0,155,180,1,a);
+    // Tựa truyện và tiến độ nằm trong phần trời, để cả năm hàng đều chạm được.
+    panel(5,34,32,14,'#485975',navy);
+    small(cleared.size+'/5',17,39,paper);check(25,41,a);
+    panel(155,34,20,16,'#485975',navy);speaker(159,37,muted,paper);
+    const hook=E.lines(story.hook,166,E.textW);
+    hook.forEach((row,i)=>small(row,90,(hook.length===3?161:165)+i*10,pale));
+    const cursor=(t>>4)%2;
+    for(let i=1;i<=5;i++){
+      const y=189+(i-1)*19,active=i===id,c=stories[i].color;
+      if(active){
+        panel(5,y,170,18,c,E.mix(navy,c,.19));
+        triangle(9+cursor,y+5,c);
+      }else r(9,y+17,162,1,'#223049');
+      E.text(num(i),18,y+7,active?paper:steel);
+      write(stories[i].title,32,y+6,active?paper:pale);
+      if(cleared.has(i))check(162,y+9,active?a:'#73d3a8');
+      else if(!active)r(165,y+8,3,3,c);
+    }
+    button('CHƠI TRUYỆN '+num(id),285,true,t);
+    small(E.best?'KỶ LỤC '+E.best+'   /   4 MÀN':'CHỌN TRUYỆN  /  SPACE ĐỂ CHƠI',90,312,steel);
+  }
+  function modal(state,t,muted){
+    const a=tone(),s=E.game.s,pause=state.kind==='pause',won=state.kind==='won';
+    E.off(0,0);
+    E.grad(0,320,[navy,stories[E.game.episode].sky[1],navy]);
+    for(let i=0;i<80;i++)px(71*i%180,(19*i+37)%320,(i+(t>>4))%6===0?a:'#415079');
+    panel(7,9,166,302,a,navy);box(10,12,160,296,'#293b58');
+    small('HẺM 7 AVENJER',67,26,a);
+    panel(137,18,23,17,'#485975','#12203a');speaker(142,21,muted,paper);
+    const txt=pause?'TẠM DỪNG':won?'CHIẾN THẮNG':'MẤT SÓNG!';
+    mid(txt,90,52,won?gold:paper,2);
+    mid(E.game.title,90,81,a);
+    r(19,95,142,1,'#334260');
+    if(pause){
+      const lines=['KÉO NỬA DƯỚI / PHÍM TRÁI, PHẢI','ĐỂ DI CHUYỂN. TỰ ĐỘNG ĐÁNH.','CHẠM NỬA TRÊN / SPACE','ĐỂ ĐỔI NGƯỜI HOẶC TIẾP THOẠI.'];
+      lines.forEach((str,i)=>small(str,90,110+i*16+(i>1?6:0),i%2?pale:gold));
+    }else{
+      E.lines(won?E.game.winText:'Thử lại từ màn '+s.st.stage,142).forEach((row,i)=>mid(row,90,107+i*15,pale));
+      mid(String(E.score),90,140,paper,2);
+      small((E.newBest?'KỶ LỤC MỚI!':'KỶ LỤC '+E.best)+(won&&E.game.episode===5?'  /  KẾT 2/2':''),90,165,gold);
+    }
+    state.items.forEach(([text],i)=>button(text,187+i*30,i===state.focus,t,17));
+    small('CHẠM HOẶC ENTER ĐỂ CHỌN',90,287,steel);
+  }
+  function hud(muted){
+    const s=E.game.s;
+    E.off(0,0);
+    if(s.phase==='cut'){
+      r(0,0,180,17,navy);
+      small(s.step===9?'SAU DANH ĐỀ':s.step===-1?'TRONG KÝ ỨC':E.game.title,68,6,tone());
+      r(0,295,180,25,navy);
+      panel(3,298,51,19,'#45637e','#17263e');
+      small('BỎ CẢNH >>',29,305,pale);
+      small('CHẠM / SPACE ĐỂ TIẾP',116,305,paper);
+    }
+    controls(muted);
+  }
+  return {menu,modal,hud};
+};

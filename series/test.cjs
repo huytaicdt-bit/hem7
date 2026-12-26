@@ -1,0 +1,85 @@
+// Chạy Node.js trực tiếp, không cần máy chủ hay thư viện ngoài.
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+require('./engine');require('./stories');require('./art');require('./interface');require('./game');
+const G=E.game, root=path.join(__dirname,'..'), full=process.argv.includes('--full');
+const files=fs.readdirSync(path.join(root,'phien-ban')).filter(f=>f.endsWith('.html')).sort();
+assert.equal(files.length,5);
+const bundled=['engine','stories','art','interface','game','player'].map(p=>fs.readFileSync(path.join(__dirname,p+'.js'),'utf8')).join('\n');
+for(const [idx,file] of ['index.html',...files.map(f=>'phien-ban/'+f)].entries()){
+  const html=fs.readFileSync(path.join(root,file),'utf8');
+  assert.equal((html.match(/<canvas /g)||[]).length,1);
+  assert(html.includes('width="180" height="320"')&&html.includes('aspect-ratio:9/16'));
+  assert(!/<button|<h1|<p |fillText\(|strokeText\(/.test(html));
+  const scripts=[...html.matchAll(/<script>([\s\S]+?)<\/script>/g)];
+  assert.equal(scripts.length,1);
+  assert.equal(scripts[0][1].trim(),('globalThis.H7_START='+(idx||1)+';\n'+bundled).trim());
+  new Function(scripts[0][1]);
+  assert(!/\{\{CODE|<script[^>]+src=|https?:\/\//.test(html));
+}
+const until=(test,limit=15000)=>{
+  let i=0;while(!test()&&i<limit){E.tick();i++;}
+  assert(test(),'Treo tại '+G.title+' / '+G.s.step+' / '+G.s.phase);
+};
+let count=0;
+const maxRows=[];
+for(let id=1;id<=5;id++){
+  E.mode='demo'; E.input=null;G.select(id);G.preview(32);
+  assert(E.compose(G.song,8000).every(Number.isFinite));
+  E.reset(1);
+  for(const f of G.flow){
+    if(f.stage){assert(E.typeWidth(f.goal)<=174);assert(E.typeWidth(f.name)<=174);continue;}
+    for(const line of f.lines){
+      if(line[3])assert(G.sfx[line[3]]);
+      const n=E.lines(line[1],['hd','nar','guest','ma','unknown'].includes(line[0])?152:122).length;
+      maxRows.push(n);assert(n<=4,line[1]);
+    }
+  }
+  const draw=G.draw,times=[];
+  for(const seed of [1,2,3,4]){
+    E.reset(seed);
+    const phases=new Set(), steps=new Set();
+    G.draw=function(e){
+      const s=G.s;steps.add(s.step);phases.add(s.phase);
+      if((full&&seed===1)||s.t<2||e.frame%29===0||s.lt===8&&s.phase==='cut')draw.call(G,e);
+    };
+    until(()=>E.dead);
+    assert(E.won);assert(steps.has(9)&&steps.has(7)&&steps.has(5)&&steps.has(3)&&steps.has(1));
+    assert.equal(G.s.money,[0,0,3,300,300,8][id]);
+    if(id===1)assert.equal(G.s.beat,4);
+    if(id===3)assert(phases.has('viewer'));
+    if(id===5)assert(phases.has('choice'));
+    times.push((E.frame/60).toFixed(1));count++;
+  }
+  G.draw=draw;
+  console.log('#'+id,G.title,times.join(' / '),'s');
+  // Kiểm tra từng điểm tiếp tục và điểm số sau khi thua.
+  E.mode='play';E.input=()=>({});
+  for(const step of [1,3,5,7]){
+    G.select(id);E.reset(9);G.s.score=357;G.enter(step);
+    G.s.score=900;E.over(900,false);E.reset(9);
+    assert.equal(G.s.step,step);assert.equal(G.s.score,357);assert.equal(G.s.bars,4);
+  }
+}
+E.mode='play';G.select(1);E.reset(12);E.input=()=>({});
+for(let i=0;i<92;i++)E.tick();
+assert.equal(G.s.li,0);
+G.skip();assert.equal(G.s.phase,'intro');
+G.enter(3);G.s.phase='play';E.input=()=>({ap:true,px:30,pdown:true});E.tick();
+assert(G.s.x<90&&G.s.h===1);
+G.enter(7);G.s.phase='play';E.input=()=>({});
+until(()=>G.s.beat===1&&G.s.delay===0);
+for(let i=0;i<190;i++)E.tick();
+assert.equal(G.s.bars,4);
+E.input=()=>({ap:true});E.tick();E.input=()=>({});
+until(()=>E.dead,1200);assert.equal(E.won,false);
+E.reset(19);assert.equal(G.s.step,7);assert.equal(G.s.beat,0);
+G.select(3);E.reset(7);G.enter(7);G.s.phase='viewer';G.s.t=28;E.input=()=>({ap:true});E.tick();
+assert(G.s.done&&G.s.h===0);
+G.select(5);E.reset(7);G.enter(7);G.choice();
+E.input=()=>({pdown:true,px:20});until(()=>G.s.step===-1);
+E.input=()=>({ap:true});until(()=>G.s.phase==='return');until(()=>G.s.phase==='choice');
+assert.equal(G.s.x,90);E.input=()=>({r:true});until(()=>G.s.step===8);
+E.input=()=>({ap:true});until(()=>E.dead);
+assert(E.won);
+console.log('PASS',count,'runs / 20 checkpoints / both endings / controls / missed beats / max dialog rows',Math.max(...maxRows));
