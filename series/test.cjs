@@ -1,11 +1,11 @@
 // Chạy Node.js trực tiếp, không cần máy chủ hay thư viện ngoài.
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
-require('./engine');require('./atlas');require('./city');require('./stories');require('./classic');require('./art');require('./interface');require('./game');
+const {parts,ids}=require('./load.cjs');
 const G=E.game, root=path.join(__dirname,'..'), full=process.argv.includes('--full');
 const files=fs.readdirSync(path.join(root,'phien-ban')).filter(f=>f.endsWith('.html')).sort();
-assert.equal(files.length,5);
-const bundled=['engine','atlas','city','stories','classic','art','interface','game','player'].map(p=>fs.readFileSync(path.join(__dirname,p+'.js'),'utf8')).join('\n');
+assert.equal(files.length,6);
+const bundled=parts.map(p=>fs.readFileSync(path.join(__dirname,p+'.js'),'utf8')).join('\n');
 for(const [idx,file] of ['index.html',...files.map(f=>'phien-ban/'+f),'hem7avenfer.html'].entries()){
   const html=fs.readFileSync(path.join(root,file),'utf8');
   assert.equal((html.match(/<canvas /g)||[]).length,1);
@@ -13,7 +13,7 @@ for(const [idx,file] of ['index.html',...files.map(f=>'phien-ban/'+f),'hem7avenf
   assert(!/<button|<h1|<p |fillText\(|strokeText\(/.test(html));
   const scripts=[...html.matchAll(/<script>([\s\S]+?)<\/script>/g)];
   assert.equal(scripts.length,1);
-  assert.equal(scripts[0][1].trim(),('globalThis.H7_START='+(idx||1)+';\n'+bundled).trim());
+  assert(scripts[0][1].trim()===('globalThis.H7_START='+[7,1,2,3,4,5,7,6][idx]+';\n'+bundled).trim(),file+' cũ hơn mã nguồn: hãy chạy node series/build.cjs');
   new Function(scripts[0][1]);
   assert(!/\{\{CODE|<script[^>]+src=|https?:\/\//.test(html));
 }
@@ -24,7 +24,7 @@ const until=(test,limit=15000)=>{
 assert.deepEqual([E.W,E.H,E.buf.BYTES_PER_ELEMENT],[360,640,4]);
 assert.equal(H7[6].cuts.flat().length,42);
 const portraits=new Set();
-for(let ep=1;ep<=6;ep++){
+for(let ep=1;ep<=7;ep++){
   G.select(ep);
   H7UI(E,H7).menu(40,new Set(),false);
   assert(E.buf.every(p=>(p>>>24)===255));
@@ -33,10 +33,10 @@ for(let ep=1;ep<=6;ep++){
   assert(details>1100,'Phải có chi tiết điểm ảnh riêng ở độ phân giải mới');
   portraits.add(E.buf.slice(66*E.W,300*E.W).join(','));
 }
-assert.equal(portraits.size,6);
+assert.equal(portraits.size,7);
 let count=0;
 const maxRows=[];
-for(let id=1;id<=6;id++){
+for(const id of ids){
   E.mode='demo'; E.input=null;G.select(id);G.preview(32);
   assert(E.compose(G.song,8000).every(Number.isFinite));
   E.reset(1);
@@ -44,23 +44,25 @@ for(let id=1;id<=6;id++){
     if(f.stage){assert(E.typeWidth(f.goal)<=174);assert(E.typeWidth(f.name)<=174);continue;}
     for(const line of f.lines){
       if(line[3])assert(G.sfx[line[3]]);
-      const n=E.lines(line[1],['hd','nar','guest','ma','unknown'].includes(line[0])?152:122).length;
+      const n=E.lines(line[1],['hd','nar','guest','ma','unknown','la'].includes(line[0])?152:['pin','cu','vua'].includes(line[0])?119:122).length;
       maxRows.push(n);assert(n<=4,line[1]);
     }
   }
   const draw=G.draw,times=[];
   for(const seed of [1,2,3,4]){
     E.reset(seed);
-    const phases=new Set(), steps=new Set();
+    const phases=new Set(), steps=new Set();let top=0;
     G.draw=function(e){
-      const s=G.s;steps.add(s.step);phases.add(s.phase);
-      if((full&&seed===1)||s.t<2||e.frame%29===0||s.lt===8&&s.phase==='cut')draw.call(G,e);
+      const s=G.s;top=Math.max(top,s.team||0);steps.add(s.step);phases.add(s.phase);
+      if((full&&seed===1)||s.t<2||s.ult===46||e.frame%29===0||s.lt===8&&s.phase==='cut')draw.call(G,e);
     };
-    until(()=>E.dead);
+    until(()=>E.dead,20000);
     assert(E.won);assert(steps.has(9)&&steps.has(7)&&steps.has(5)&&steps.has(3)&&steps.has(1));
-    assert.equal(G.s.money,[0,0,3,300,300,8,300][id]);
+    assert.equal(G.s.money,[0,0,3,300,300,8,300,100][id]);
     if(id===1)assert.equal(G.s.beat,4);
     if(id===3)assert(phases.has('viewer'));
+    if(id===7){assert(phases.has('cinema'));assert.equal(top,9,'phải đủ 9 người');}
+    assert(G.highlight?.length===E.buf.length,'thiếu khung khoe');
     if(id===5)assert(phases.has('choice'));
     times.push((E.frame/60).toFixed(1));count++;
   }
@@ -95,4 +97,4 @@ E.input=()=>({ap:true});until(()=>G.s.phase==='return');until(()=>G.s.phase==='c
 assert.equal(G.s.x,90);E.input=()=>({r:true});until(()=>G.s.step===8);
 E.input=()=>({ap:true});until(()=>E.dead);
 assert(E.won);
-console.log('PASS',count,'runs / 24 checkpoints / both endings / controls / missed beats / max dialog rows',Math.max(...maxRows));
+console.log('PASS',count,'runs /',ids.length*4,'checkpoints / both endings / controls / missed beats / max dialog rows',Math.max(...maxRows));

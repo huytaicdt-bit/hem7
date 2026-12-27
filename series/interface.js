@@ -75,6 +75,8 @@ globalThis.H7UI=function(E,stories){
   const {rect:r,rectb:box,line,px,textC:small,center:mid,type:write}=E;
   const navy='#070c1b',paper='#fff9e0',steel='#7994b4',pale='#bbcee8',gold='#ffda76';
   const num=n=>String(n).padStart(2,'0');
+  // Thứ tự trên màn chọn. Số 6 trong mã là bản gốc nên Ngày Hết Pin mang số 7.
+  const order=[1,2,3,4,5,7];
   const tone=()=>stories[E.game.episode].color;
   function panel(x,y,w,h,col,fill){
     r(x+2,y,w-4,h,col);r(x,y+2,w,h-4,col);
@@ -95,9 +97,8 @@ globalThis.H7UI=function(E,stories){
     panel(137,1,19,15,'#415477','#14223a');speaker(140,3,muted,paper);
     panel(159,1,19,15,'#415477','#14223a');r(165,5,2,7,paper);r(170,5,2,7,paper);
   }
-  function button(text,y,selected,tick,inset=8){
+  function button(text,y,selected,tick,inset=8,w=180-2*inset){
     const col=tone(),bg=selected?col:'#18233c',fg=selected?navy:paper;
-    const w=180-2*inset;
     panel(inset,y+2,w,22,navy,navy);
     panel(inset,y,w,22,selected?E.mix(col,navy,.28):'#405779',bg);
     for(let j=2;j<20;j++)r(inset+1,y+j,w-2,1,E.mix(bg,selected?'#ffffff':steel,(20-j)*(selected ? .013:.004)));
@@ -109,7 +110,7 @@ globalThis.H7UI=function(E,stories){
       r(inset+3,y+1,w-6,1,E.mix(col,paper,.57));r(inset+2,y+19,w-4,2,E.mix(col,navy,.32));
       triangle(inset+8+(tick>>5)%2,y+6,navy);
     }
-    mid(text,90,y+8,fg);
+    mid(text,inset+w/2+(selected&&w<140?3:0),y+8,fg);
   }
   function title(t,a){
     // Hai lớp bóng đổ vuông, từng hàng chữ được tô trên cùng lưới với nhân vật.
@@ -125,7 +126,7 @@ globalThis.H7UI=function(E,stories){
     logo(left,x,a);logo(right,x+E.typeWidth(left,2)+8,paper);
     for(const dx of [3,175])for(let j=0;j<3;j++)r(dx-1,14+j*3,3,1,(j+(t>>4))%3===0?a:'#44668a');
   }
-  function menu(t,cleared,muted){
+  function menu(t,cleared,muted,blocked){
     const id=E.game.episode,story=stories[id],a=story.color;
     E.off(0,0);E.game.preview(t);
     E.buf.copyWithin(E.W*42,0,E.W*274);
@@ -134,33 +135,42 @@ globalThis.H7UI=function(E,stories){
     r(0,156,180,164,navy);r(0,155,180,1,a);
     // Tựa truyện và tiến độ nằm trong phần trời, để cả năm hàng đều chạm được.
     panel(5,34,39,14,'#485975',navy);
-    small(id===6?'5 TRUYỆN':'BẢN GỐC',24,39,paper);
-    panel(155,34,20,16,'#485975',navy);speaker(159,37,muted,paper);
+    small(id===6?'6 TRUYỆN':'BẢN GỐC',24,39,paper);
+    panel(155,34,20,16,'#485975',navy);speaker(159,37,muted||blocked,paper);
+    if(blocked){
+      panel(52,34,96,14,'#485975',navy);
+      small('CHẠM ĐỂ BẬT NHẠC',100,39,gold);
+    }
+    if(!blocked&&cleared.has(id)){
+      panel(56,34,88,14,a,navy);small('XEM LẠI ẢNH',100,39,a);
+    }
     const hook=E.lines(story.hook,166,E.textW);
     hook.forEach((row,i)=>small(row,90,(hook.length===3?161:165)+i*10,pale));
     if(story.classic){
       mid('NGÀY MẤT SÓNG',90,205,a,2);
       small('BẢN GỐC  /  4 MÀN',90,229,pale);
-      button('CHỌN 5 TRUYỆN',250,false,t);
+      button('6 TRUYỆN MỚI',250,false,t);
       button('CHƠI BẢN GỐC',285,true,t);
       small('KỶ LỤC '+E.best,90,312,steel);
       return;
     }
     const cursor=(t>>4)%2;
-    for(let i=1;i<=5;i++){
-      const y=189+(i-1)*19,active=i===id,c=stories[i].color;
+    order.forEach((i,row)=>{
+      const y=188+row*16,active=i===id,c=stories[i].color;
       if(active){
-        panel(5,y,170,18,c,E.mix(navy,c,.16));
-        for(let i=0;i<164;i++)r(8+i,y+1,1,16,E.mix(navy,c,.31-.21*i/164));
-        triangle(9+cursor,y+5,c);
-      }else r(9,y+17,162,1,'#223049');
-      E.text(num(i),18,y+7,active?paper:steel);
-      write(stories[i].title,32,y+6,active?paper:pale);
-      if(cleared.has(i))check(162,y+9,active?a:'#73d3a8');
-      else if(!active)r(165,y+8,3,3,c);
-    }
-    button('CHƠI TRUYỆN '+num(id),285,true,t);
-    small((cleared.size-Number(cleared.has(6)))+'/5   /   '+(E.best?'KỶ LỤC '+E.best:'SPACE ĐỂ CHƠI'),90,312,pale);
+        panel(5,y,170,16,c,E.mix(navy,c,.16));
+        for(let i=0;i<164;i++)r(8+i,y+1,1,14,E.mix(navy,c,.31-.21*i/164));
+        triangle(9+cursor,y+4,c);
+      }else r(9,y+15,162,1,'#223049');
+      E.text(num(row+1),18,y+6,active?paper:steel);
+      write(stories[i].title,32,y+5,active?paper:pale);
+      if(stories[i].fresh&&!cleared.has(i)){panel(142,y+3,20,9,gold,gold);small('MỚI',152,y+5.5,navy);}
+      if(cleared.has(i))check(162,y+8,active?a:'#73d3a8');
+      else if(!active)r(166,y+6,3,3,c);
+    });
+    button('CHƠI TRUYỆN '+num(order.indexOf(id)+1),286,true,t,5,116);
+    button('POSTER',286,false,t,124,51);
+    small((cleared.size-Number(cleared.has(6)))+'/6   /   '+(E.best?'KỶ LỤC '+E.best:'SPACE ĐỂ CHƠI'),90,312,pale);
   }
   function modal(state,t,muted){
     const a=tone(),s=E.game.s,pause=state.kind==='pause',won=state.kind==='won';
@@ -182,21 +192,63 @@ globalThis.H7UI=function(E,stories){
       mid(String(E.score),90,140,paper,2);
       small((E.newBest?'KỶ LỤC MỚI!':'KỶ LỤC '+E.best)+(won&&E.game.episode===5?'  /  KẾT 2/2':''),90,165,gold);
     }
-    state.items.forEach(([text],i)=>button(text,187+i*30,i===state.focus,t,17));
-    small('CHẠM HOẶC ENTER ĐỂ CHỌN',90,287,steel);
+    const tight=state.items.length>4;
+    state.items.forEach(([text],i)=>button(text,(tight?180:187)+i*(tight?25:30),i===state.focus,t,17));
+    if(state.items.length<4)small('CHẠM HOẶC ENTER ĐỂ CHỌN',90,287,steel);
+  }
+  function photoButton(x,w){
+    panel(x,298,w,19,tone(),tone());
+    mid('LƯU ẢNH',x+w/2,304,navy);
+  }
+  function photos(id,muted,count=3){
+    controls(muted);
+    panel(159,1,19,15,'#415477','#14223a');
+    line(165,5,171,11,paper);line(171,5,165,11,paper);
+    r(0,295,180,25,navy);
+    small('< TRƯỚC',23,305,paper);
+    photoButton(48,84);
+    small('SAU >',156,305,paper);
+    small((id+1)+'/'+count,15,7,tone());
+  }
+  function toast(msg){
+    panel(41,1,94,16,tone(),navy);
+    small(msg,88,6,paper);
   }
   function hud(muted){
     const s=E.game.s;
     E.off(0,0);
+    if(s.phase==='cinema'){
+      r(0,295,180,25,navy);panel(3,298,51,19,'#45637e','#17263e');small('BỎ QUA >>',29,305,pale);
+      small('CHẠM ĐỂ XEM CẢNH KẾ',116,305,paper);
+    }
     if(s.phase==='cut'){
-      r(0,0,180,17,navy);
-      small(s.step===9?'SAU DANH ĐỀ':s.step===-1?'TRONG KÝ ỨC':E.game.title,68,6,tone());
+      const shot=E.game.moment()>=0;
+      if(!shot){
+        r(0,0,180,17,navy);
+        small(s.step===9?'SAU PHẦN KẾT':s.step===-1?'TRONG KÝ ỨC':E.game.title,68,6,tone());
+      }
       r(0,295,180,25,navy);
       panel(3,298,51,19,'#45637e','#17263e');
-      small('BỎ CẢNH >>',29,305,pale);
-      small('CHẠM / SPACE ĐỂ TIẾP',116,305,paper);
+      small('BỎ QUA >>',29,305,pale);
+      if(shot){
+        photoButton(59,65);mid('TIẾP >',151,304,paper);
+      }else small('CHẠM / SPACE ĐỂ TIẾP',116,305,paper);
+    }
+    if(s.phase==='play'){
+      panel(48,1,19,15,'#415477','#14223a');r(52,6,11,6,paper);r(54,4,4,2,paper);
+      r(55,7,4,4,navy);r(56,8,2,2,tone());
     }
     controls(muted);
   }
-  return {menu,modal,hud};
+  // Nút bấm quanh poster. Khi lưu ảnh, poster được vẽ lại nên không dính các nút này.
+  function chip(text,x,y){const w=E.textW(text)+8;panel(x,y,w,11,'#8a7fb0',navy);small(text,x+w/2,y+3.5,paper);}
+  function poster(c){
+    chip('ĐỔI DANH HIỆU',3,66);chip('ĐỔI NỀN',3,219);chip('ĐỔI NGƯỜI',134,219);chip('ĐỔI CÂU',3,235);chip('TỰ VIẾT',142,235);
+    r(0,303,180,17,navy);
+    for(const [x,w,text,on] of [[3,36,'TRỘN',0],[42,42,'KÝ TÊN',0],[87,60,'LƯU ẢNH',1],[150,27,'ĐÓNG',0]]){
+      panel(x,304,w,15,on?c:'#45637e',on?c:'#17263e');
+      if(on)mid(text,x+w/2,308,navy);else small(text,x+w/2,309,paper);
+    }
+  }
+  return {menu,modal,hud,photos,poster,toast,order};
 };

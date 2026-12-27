@@ -1,0 +1,2029 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Hẻm 7 Avenjer: Ngày Mất Sóng</title>
+<meta name="claude:search" content="Game hành động 16-bit có cốt truyện, nhại phim biệt đội siêu anh hùng: bốn người trong một con hẻm Việt Nam (bà ngoại ném dép, cô bán xôi, chú xe ôm, ông bảo vệ) qua 4 màn chơi để giành lại wifi từ Vua Mất Sóng, có cảnh kể chuyện và cú lật cuối truyện.">
+<style>
+html,body{margin:0;height:100%;background:#0b0b14;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+body{display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+#wrap{position:relative}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;box-shadow:0 0 40px #000}
+#ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,5,15,.45)}
+.box{background:rgba(10,10,25,.88);border:3px solid #7aff6a;border-radius:4px;padding:18px 16px;width:78%;text-align:center;color:#fff;box-shadow:0 6px 0 #000}
+h1,h2{margin:0 0 6px;color:#7aff6a;font-size:26px;letter-spacing:.5px;text-shadow:3px 3px 0 #000;line-height:1.15}
+.sub{margin:0 0 10px;font-size:14px;opacity:.9}
+.help{margin:0 0 14px;font-size:13px;opacity:.8;line-height:1.4}
+.big{font-size:44px;margin:4px 0;font-weight:800;text-shadow:3px 3px 0 #000}
+.small{font-size:12px;opacity:.75;margin:4px 0}
+button#go{font:inherit;font-weight:800;font-size:18px;padding:10px 22px;border:0;border-radius:3px;background:#7aff6a;color:#111;cursor:pointer;box-shadow:0 4px 0 #000}
+#mute{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.4);border:0;color:#fff;font-size:16px;border-radius:3px;cursor:pointer;z-index:2;padding:2px 6px}
+</style></head><body>
+<div id="wrap"><canvas id="c"></canvas><div id="ov"></div><button id="mute" title="Tắt/bật tiếng (phím M)">🔊</button></div>
+<script>
+// Engine 16-bit dùng chung cho 10 game — tự viết, không thư viện ngoài.
+// Vẽ bằng bộ đệm điểm ảnh 180x320, âm thanh tự tổng hợp (sóng vuông/tam giác/nhiễu).
+(function (root) {
+  'use strict';
+  const W = 180, H = 320, SR = 44100;
+  const E = { W, H, SR, frame: 0, events: [], headless: typeof document === 'undefined' };
+  const buf = new Uint32Array(W * H);
+  E.buf = buf;
+
+  // ---------- màu ----------
+  const cache = {};
+  function C(c) {
+    if (typeof c === 'number') return c;
+    let v = cache[c];
+    if (v !== undefined) return v;
+    let h = c.replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    v = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+    cache[c] = v;
+    return v;
+  }
+  E.C = C;
+  E.mix = function (a, b, t) {
+    a = C(a); b = C(b);
+    const r = (a & 255) * (1 - t) + (b & 255) * t, g = ((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t, bl = ((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t;
+    return ((255 << 24) | ((bl | 0) << 16) | ((g | 0) << 8) | (r | 0)) >>> 0;
+  };
+
+  // ---------- số ngẫu nhiên có hạt giống ----------
+  function rng(seed) {
+    let s = seed >>> 0;
+    const f = function () { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    f.range = (a, b) => a + f() * (b - a);
+    f.int = (a, b) => Math.floor(a + f() * (b - a + 1));
+    f.pick = (arr) => arr[Math.floor(f() * arr.length)];
+    f.chance = (p) => f() < p;
+    return f;
+  }
+  E.rng = rng;
+  E.R = rng(Date.now() & 0xffffff);
+
+  // ---------- vẽ ----------
+  let OX = 0, OY = 0;
+  E.off = function (x, y) { OX = Math.round(x); OY = Math.round(y); };
+  E.cls = function (c) { buf.fill(C(c)); };
+  function rect(x, y, w, h, c) {
+    c = C(c); x = Math.round(x + OX); y = Math.round(y + OY); w = Math.round(w); h = Math.round(h);
+    let x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(W, x + w), y1 = Math.min(H, y + h);
+    for (let j = y0; j < y1; j++) { const o = j * W; for (let i = x0; i < x1; i++) buf[o + i] = c; }
+  }
+  E.rect = rect;
+  E.px = function (x, y, c) { x = Math.round(x + OX); y = Math.round(y + OY); if (x >= 0 && y >= 0 && x < W && y < H) buf[y * W + x] = C(c); };
+  E.rectb = function (x, y, w, h, c) { rect(x, y, w, 1, c); rect(x, y + h - 1, w, 1, c); rect(x, y, 1, h, c); rect(x + w - 1, y, 1, h, c); };
+  E.circ = function (cx, cy, r, c) {
+    c = C(c); const rr = r * r;
+    for (let j = -r; j <= r; j++) { const w = Math.floor(Math.sqrt(rr - j * j + r * 0.8)); rect(cx - w, cy + j, w * 2 + 1, 1, c); }
+  };
+  E.ring = function (cx, cy, r, c) {
+    for (let a = 0; a < 6.283; a += 1 / Math.max(r, 1)) E.px(cx + Math.cos(a) * r, cy + Math.sin(a) * r, c);
+  };
+  E.line = function (x0, y0, x1, y1, c) {
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+    for (let i = 0; i <= n; i++) E.px(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, c);
+  };
+  // dải màu chuyển có hoà sắc (dither) kiểu máy 16-bit
+  const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  E.grad = function (y0, y1, cols) {
+    cols = cols.map(C); const n = cols.length - 1;
+    for (let y = Math.max(0, y0 | 0); y < Math.min(H, y1); y++) {
+      const t = (y - y0) / Math.max(1, y1 - y0) * n; const k = Math.min(n - 1, Math.floor(t)); const f = t - k;
+      const o = y * W;
+      for (let x = 0; x < W; x++) buf[o + x] = (f * 16 > bayer[(y & 3) * 4 + (x & 3)]) ? cols[k + 1] : cols[k];
+    }
+  };
+  // vùng hoà sắc theo tỉ lệ t (0..1) giữa hai màu
+  E.dither = function (x, y, w, h, a, b, t) {
+    a = C(a); b = C(b); x = Math.round(x + OX); y = Math.round(y + OY);
+    for (let j = Math.max(0, y); j < Math.min(H, y + h); j++) for (let i = Math.max(0, x); i < Math.min(W, x + w); i++)
+      buf[j * W + i] = (t * 16 > bayer[(j & 3) * 4 + (i & 3)]) ? b : a;
+  };
+  E.darken = function (t) { for (let i = 0; i < buf.length; i++) { const c = buf[i]; buf[i] = ((255 << 24) | ((((c >> 16) & 255) * t) << 16) | ((((c >> 8) & 255) * t) << 8) | ((c & 255) * t)) >>> 0; } };
+
+  // sprite từ mảng chuỗi: mỗi ký tự là một màu trong bảng, '.' là trong suốt
+  E.S = function (rows, pal) {
+    const h = rows.length, w = rows[0].length, d = new Uint32Array(w * h);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const ch = rows[j][i]; d[j * w + i] = (ch === '.' || ch === ' ') ? 0 : C(pal[ch]); }
+    return { w, h, d };
+  };
+  E.spr = function (s, x, y, flip, tint, flipY) {
+    x = Math.round(x + OX); y = Math.round(y + OY); const t = tint !== undefined ? C(tint) : 0;
+    for (let j = 0; j < s.h; j++) {
+      const yy = y + j; if (yy < 0 || yy >= H) continue;
+      const sj = flipY ? s.h - 1 - j : j;
+      for (let i = 0; i < s.w; i++) {
+        const xx = x + i; if (xx < 0 || xx >= W) continue;
+        const v = s.d[sj * s.w + (flip ? s.w - 1 - i : i)];
+        if (v) buf[yy * W + xx] = t || v;
+      }
+    }
+  };
+  // sprite phóng to nguyên lần
+  E.sprS = function (s, x, y, k, flip) {
+    for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++) { const v = s.d[j * s.w + (flip ? s.w - 1 - i : i)]; if (v) rect(x + i * k, y + j * k, k, k, v); }
+  };
+
+  // ---------- chữ điểm ảnh 3x5, có dấu tiếng Việt ----------
+  const G = {
+    '0': '111101101101111', '1': '010110010010111', '2': '111001111100111', '3': '111001111001111', '4': '101101111001001',
+    '5': '111100111001111', '6': '111100111101111', '7': '111001001010010', '8': '111101111101111', '9': '111101111001111',
+    A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111',
+    F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111', J: '001001001101010',
+    K: '101101110101101', L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010',
+    P: '110101110100100', Q: '010101101110011', R: '110101110101101', S: '011100010001110', T: '111010010010010',
+    U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010',
+    Z: '111001010100111', 'Đ': '110101101101110', ' ': '000000000000000', '.': '000000000000010', ',': '000000000010100',
+    '!': '010010010000010', '?': '110001010000010', ':': '000010000010000', '-': '000000111000000', '+': '000010111010000',
+    'x': '000101010101000', '/': '001001010100100', '%': '101001010100101', '<': '001010100010001', '>': '100010001010100',
+    '@': '000101111111010', "'": '010010000000000', '=': '000111000111000', '#': '101111101111101'
+  };
+  const MK = {
+    '\u0302': [[1, -2], [0, -1], [2, -1]],
+    '\u0306': [[0, -2], [2, -2], [1, -1]],
+    '\u0301': [[2, -2], [1, -1]],
+    '\u0300': [[0, -2], [1, -1]],
+    '\u0309': [[0, -2], [1, -2], [1, -1]],
+    '\u0303': [[1, -2], [3, -2], [0, -1], [2, -1]],
+    '\u0323': [[1, 6]],
+    '\u031B': [[3, 0], [3, -1]]
+  };
+  function glyphs(str) {
+    const out = [];
+    const s = String(str).replace(/đ/g, 'Đ').toUpperCase().normalize('NFD');
+    for (const ch of s) {
+      if (MK[ch] && out.length) out[out.length - 1].m.push(ch);
+      else out.push({ c: ch === 'Đ' ? 'Đ' : ch, m: [] });
+    }
+    return out;
+  }
+  function gw(g) { return 4 + (g.m.includes('\u031B') ? 1 : 0); }
+  E.textW = function (str, k) { k = k || 1; let w = 0; for (const g of glyphs(str)) w += gw(g); return Math.max(0, w - 1) * k; };
+  E.text = function (str, x, y, c, k, sh) {
+    k = k || 1;
+    if (sh !== undefined && sh !== null) E.text(str, x + k, y + k, sh, k);
+    let cx = x;
+    for (const g of glyphs(str)) {
+      const bits = G[g.c] || G['?'];
+      for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if (bits[j * 3 + i] === '1') rect(cx + i * k, y + j * k, k, k, c);
+      if (g.c === 'Đ') rect(cx - k, y + 2 * k, k, k, c);
+      const stack = g.m.includes('\u0302') || g.m.includes('\u0306');
+      for (const m of g.m) {
+        let dy = 0;
+        if (stack && m !== '\u0302' && m !== '\u0306' && m !== '\u0323' && m !== '\u031B') dy = -2;
+        for (const p of MK[m]) rect(cx + p[0] * k, y + (p[1] + dy) * k, k, k, c);
+      }
+      cx += gw(g) * k;
+    }
+  };
+  E.textC = function (str, cx, y, c, k, sh) { E.text(str, Math.round(cx - E.textW(str, k) / 2), y, c, k, sh); };
+
+  // ---------- hạt & rung màn hình ----------
+  E.parts = [];
+  E.burst = function (x, y, n, cols, sp, life, grav) {
+    for (let i = 0; i < n; i++) {
+      const a = E.R() * 6.283, v = (0.3 + E.R()) * (sp || 2);
+      E.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: (life || 30) * (0.6 + E.R() * 0.6), c: cols[(E.R() * cols.length) | 0], g: grav === undefined ? 0.05 : grav, s: E.R() < 0.3 ? 2 : 1 });
+    }
+  };
+  E.updParts = function () {
+    for (const p of E.parts) { p.x += p.vx; p.y += p.vy; p.vy += p.g; p.vx *= 0.98; p.l--; }
+    E.parts = E.parts.filter(p => p.l > 0);
+  };
+  E.drawParts = function () { for (const p of E.parts) rect(p.x, p.y, p.s, p.s, p.c); };
+  E.shakeT = 0; E.shakeA = 0;
+  E.shake = function (a, t) { E.shakeA = Math.max(E.shakeA, a); E.shakeT = Math.max(E.shakeT, t || 12); };
+  E.flashT = 0; E.flash = function (t) { E.flashT = t || 4; };
+  E.pops = [];
+  E.pop = function (str, x, y, c, k) { E.pops.push({ s: str, x, y, c, k: k || 1, l: 40 }); };
+
+  // ---------- âm thanh tự tổng hợp ----------
+  function osc(w, ph, duty) {
+    const p = ph - Math.floor(ph);
+    if (w === 'sq') return p < (duty || 0.5) ? 1 : -1;
+    if (w === 'tri') return 4 * Math.abs(p - 0.5) - 1;
+    if (w === 'saw') return 2 * p - 1;
+    if (w === 'sin') return Math.sin(p * 6.2832);
+    return 0;
+  }
+  // def: {w, f:[f0,f1], d, v, duty, arp:[bán cung], ar, a}
+  E.synth = function (def, sr) {
+    sr = sr || SR; const n = Math.floor(def.d * sr), out = new Float32Array(n);
+    const f0 = def.f[0], f1 = def.f.length > 1 ? def.f[1] : f0; let ph = 0, nz = 0, nzh = 0, lf = 1;
+    const att = (def.a || 0.004) * sr;
+    for (let i = 0; i < n; i++) {
+      const t = i / n; let f = f0 * Math.pow(f1 / f0, t);
+      if (def.arp) f *= Math.pow(2, def.arp[Math.floor(i / sr * (def.ar || 30)) % def.arp.length] / 12);
+      ph += f / sr; let s;
+      if (def.w === 'noise') { nzh += f / sr; if (nzh >= 1) { nzh -= 1; lf ^= ((lf >> 1) ^ lf) & 1 ? 0 : 0; nz = Math.random() * 2 - 1; } s = nz; }
+      else s = osc(def.w, ph, def.duty);
+      const env = Math.min(1, i / att) * Math.pow(1 - t, def.curve || 1.4);
+      out[i] = s * env * (def.v || 0.3);
+    }
+    return out;
+  };
+
+  // nhà soạn nhạc chiptune: tạo vòng nhạc gốc từ tiến trình hợp âm + hạt giống
+  const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], penta: [0, 2, 4, 7, 9], mix: [0, 2, 4, 5, 7, 9, 10] };
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  E.compose = function (song, sr) {
+    sr = sr || SR;
+    const R = rng(song.seed || 1), sc = SCALES[song.mode || 'major'], key = song.key || 60;
+    const prog = song.prog || [0, 5, 3, 4]; const bars = song.bars || 8;
+    const step = 60 / (song.bpm || 130) / 4; const total = bars * 16;
+    const n = Math.floor(total * step * sr); const out = new Float32Array(n);
+    const deg = (d) => { const o = Math.floor(d / sc.length); return key + sc[((d % sc.length) + sc.length) % sc.length] + 12 * o; };
+    function note(w, m, t0, dur, v, duty, slideTo) {
+      const s0 = Math.floor(t0 * sr), len = Math.floor(dur * sr); let ph = 0; const f = mtof(m);
+      for (let i = 0; i < len && s0 + i < n; i++) {
+        const tt = i / len; const ff = slideTo ? f * Math.pow(mtof(slideTo) / f, tt) : f;
+        ph += ff / sr; let s = osc(w, ph, duty);
+        const env = Math.min(1, i / 80) * (w === 'tri' ? 1 - tt * 0.3 : Math.pow(1 - tt, 0.7));
+        out[s0 + i] += s * env * v;
+      }
+    }
+    function noise(t0, dur, v, bright) {
+      const s0 = Math.floor(t0 * sr), len = Math.floor(dur * sr); let h = 0, val = 0; const R2 = rng(s0);
+      for (let i = 0; i < len && s0 + i < n; i++) { h += bright / sr; if (h >= 1) { h -= 1; val = R2() * 2 - 1; } out[s0 + i] += val * v * Math.pow(1 - i / len, 3); }
+    }
+    function kick(t0, v) { const s0 = Math.floor(t0 * sr), len = Math.floor(0.12 * sr); let ph = 0; for (let i = 0; i < len && s0 + i < n; i++) { const tt = i / len; ph += (150 * Math.pow(0.3, tt)) / sr; out[s0 + i] += Math.sin(ph * 6.283) * v * (1 - tt); } }
+    // nhịp giai điệu: motif 2 ô nhịp
+    const rhy = [];
+    for (let i = 0; i < 32; i++) rhy.push(i % 4 === 0 ? R() < 0.85 : i % 2 === 0 ? R() < 0.55 : R() < (song.busy || 0.2));
+    const motif = []; let cur = 7;
+    for (let i = 0; i < 32; i++) {
+      if (!rhy[i]) { motif.push(null); continue; }
+      const strong = i % 4 === 0;
+      if (strong) { const ch = [0, 2, 4][R.int(0, 2)]; cur = 7 + ch + (R() < 0.3 ? -7 : 0); }
+      else cur += R.pick([-2, -1, -1, 1, 1, 2, 0, 3]);
+      cur = Math.max(2, Math.min(14, cur)); motif.push(cur);
+    }
+    const lead = song.lead || 0.25;
+    for (let b = 0; b < bars; b++) {
+      const root = prog[b % prog.length]; const t0b = b * 16 * step;
+      const variant = Math.floor(b / 2) % 4; const mo = (b % 2) * 16;
+      // giai điệu
+      for (let i = 0; i < 16; i++) {
+        let m = motif[mo + i]; if (m === null) continue;
+        if (variant === 2 && i >= 8) m += (i % 2 ? 2 : -1);
+        if (variant === 3 && b === bars - 1 && i >= 12) continue;
+        let len = 1; while (i + len < 16 && motif[mo + i + len] === null && len < 4) len++;
+        const midi = deg(m + root) + (song.oct || 12);
+        note('sq', midi, t0b + i * step, len * step * 0.92, 0.11, lead);
+        if (song.echo !== false) note('sq', midi, t0b + (i + 3) * step, len * step * 0.8, 0.035, lead);
+      }
+      // bè trầm
+      const bassPat = song.bass || [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0];
+      for (let i = 0; i < 16; i++) if (bassPat[i]) note('tri', deg(root) - 12 + (i === 6 || i === 14 ? 12 : 0), t0b + i * step, step * 1.6, 0.22);
+      // rải hợp âm
+      if (song.arp !== false) for (let i = 0; i < 16; i++) { const tone = [0, 2, 4, 7][i % 4]; note('sq', deg(root + tone) + 12, t0b + i * step, step * 0.5, 0.035, 0.125); }
+      // trống
+      for (let i = 0; i < 16; i++) {
+        if (i % 8 === 0 || (song.kick2 && i === 10)) kick(t0b + i * step, 0.45);
+        if (i % 8 === 4) noise(t0b + i * step, 0.14, 0.18, 9000);
+        if (i % 2 === 0) noise(t0b + i * step, 0.03, 0.05, 16000);
+      }
+    }
+    for (let i = 0; i < n; i++) out[i] = Math.tanh(out[i] * 1.2) * 0.8;
+    return out;
+  };
+
+  // ---------- âm thanh trên trình duyệt ----------
+  let AC = null, musicNode = null, musicBuf = null, sfxBufs = {}, muted = false, gainM = null, gainS = null;
+  function toBuffer(f32) { const b = AC.createBuffer(1, f32.length, SR); b.getChannelData(0).set(f32); return b; }
+  E.audioInit = function () {
+    if (E.headless || AC) return;
+    try { AC = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR }); } catch (e) { return; }
+    gainM = AC.createGain(); gainM.gain.value = 0.45; gainM.connect(AC.destination);
+    gainS = AC.createGain(); gainS.gain.value = 0.7; gainS.connect(AC.destination);
+    for (const k in E.game.sfx) sfxBufs[k] = toBuffer(E.synth(E.game.sfx[k]));
+    if (E.game.song) musicBuf = toBuffer(E.compose(E.game.song));
+  };
+  E.music = function (on) {
+    if (!AC || !musicBuf) return;
+    if (musicNode) { try { musicNode.stop(); } catch (e) { } musicNode = null; }
+    if (on && !muted) { musicNode = AC.createBufferSource(); musicNode.buffer = musicBuf; musicNode.loop = true; musicNode.connect(gainM); musicNode.start(); }
+  };
+  E.sfx = function (name) {
+    E.events.push({ f: E.frame, n: name });
+    if (E.mode === 'title' || !AC || muted || !sfxBufs[name]) return;
+    const s = AC.createBufferSource(); s.buffer = sfxBufs[name]; s.connect(gainS); s.start();
+  };
+  E.toggleMute = function () { muted = !muted; if (muted) E.music(false); else if (E.mode === 'play') E.music(true); return muted; };
+
+  // ---------- nhập liệu ----------
+  const keys = {}; const ptr = { down: false, x: -1, y: -1 };
+  let prevIn = {};
+  function readHuman() {
+    const l = keys.ArrowLeft || keys.KeyA || (ptr.down && ptr.x < W / 2);
+    const r = keys.ArrowRight || keys.KeyD || (ptr.down && ptr.x >= W / 2);
+    const u = keys.ArrowUp || keys.KeyW, d = keys.ArrowDown || keys.KeyS;
+    const a = keys.Space || keys.KeyZ || keys.Enter || keys.ArrowUp || ptr.down;
+    return { l: !!l, r: !!r, u: !!u, d: !!d, a: !!a, px: ptr.down ? ptr.x : -1, py: ptr.y, pdown: ptr.down };
+  }
+  function edges(i) { i.ap = i.a && !prevIn.a; i.lp = i.l && !prevIn.l; i.rp = i.r && !prevIn.r; i.dp = i.d && !prevIn.d; i.up = i.u && !prevIn.u; prevIn = i; return i; }
+
+  // ---------- vòng lặp ----------
+  E.dieAt = () => (E.demo ? E.demo.dieAt : (E.mode === 'title' ? 1500 : 1e9));
+  E.mode = 'title'; E.deadT = 0; E.score = 0; E.best = 0;
+  function loadBest() { try { E.best = +(localStorage.getItem('g16_' + E.game.id) || 0); } catch (e) { E.best = 0; } }
+  function saveBest() { try { localStorage.setItem('g16_' + E.game.id, E.best); } catch (e) { } }
+  E.over = function (score, won) {
+    if (E.dead) return; E.dead = true; E.deadT = 0; E.won = !!won; E.score = score;
+    if (E.mode === 'play' && score > E.best) { E.best = score; E.newBest = true; saveBest(); } else E.newBest = false;
+  };
+  E.reset = function (seed) {
+    E.R = rng(seed === undefined ? (Date.now() & 0xffffff) : seed);
+    E.parts = []; E.pops = []; E.dead = false; E.deadT = 0; E.frame = 0; E.events = []; E.shakeT = 0; E.flashT = 0; prevIn = {};
+    E.game.init(E);
+  };
+  E.tick = function () {
+    const g = E.game;
+    let inp;
+    if (E.mode === 'play' && !E.dead) inp = readHuman();
+    else inp = E.dead ? {} : (g.bot ? g.bot(E) : {});
+    inp = edges(Object.assign({ l: false, r: false, u: false, d: false, a: false, px: -1, py: -1, pdown: false }, inp));
+    g.update(E, inp);
+    E.updParts();
+    for (const p of E.pops) { p.y -= 0.5; p.l--; }
+    E.pops = E.pops.filter(p => p.l > 0);
+    if (E.dead) E.deadT++;
+    E.off(0, 0);
+    let sx = 0, sy = 0;
+    if (E.shakeT > 0) { E.shakeT--; sx = (E.R() * 2 - 1) * E.shakeA; sy = (E.R() * 2 - 1) * E.shakeA; if (!E.shakeT) E.shakeA = 0; }
+    E.shx = sx; E.shy = sy;
+    g.draw(E);
+    E.off(0, 0);
+    for (const p of E.pops) E.textC(p.s, p.x, p.y, p.c, p.k, '#000');
+    if (E.flashT > 0) { E.flashT--; for (let i = 0; i < buf.length; i++) buf[i] = (buf[i] | 0xff8f8f8f) >>> 0; }
+    E.frame++;
+    if (E.mode === 'title' && E.dead && E.deadT > 90) E.reset();
+    if (E.mode === 'play' && E.dead && E.deadT === 50) showOver();
+  };
+
+  // ---------- khung trang (chỉ trên trình duyệt) ----------
+  let cv, ctx, img, overlay;
+  function showTitle() {
+    const g = E.game;
+    overlay.innerHTML = `<div class="box"><h1>${g.title}</h1><p class="sub">${g.sub}</p><p class="help">${g.help}</p>
+      <button id="go">▶ Chơi</button><p class="small">Kỷ lục của bạn: ${E.best}</p></div>`;
+    overlay.style.display = 'flex';
+    document.getElementById('go').onclick = (e) => { e.stopPropagation(); start(); };
+  }
+  function showOver() {
+    const g = E.game;
+    overlay.innerHTML = `<div class="box"><h2>${E.won ? (g.winText || 'Chiến thắng!') : (g.overText || 'Thua rồi!')}</h2>
+      <p class="big">${E.score}</p><p class="small">${g.unit || 'điểm'}${E.newBest ? ' — kỷ lục mới!' : ''}</p><p class="small">Kỷ lục: ${E.best}</p>
+      <button id="go">↻ Chơi lại</button></div>`;
+    overlay.style.display = 'flex';
+    document.getElementById('go').onclick = (e) => { e.stopPropagation(); start(); };
+  }
+  function start() {
+    E.audioInit(); if (AC && AC.state === 'suspended') AC.resume();
+    overlay.style.display = 'none'; E.mode = 'play'; E.reset(); E.music(true);
+    for (const k in keys) keys[k] = false; ptr.down = false;
+  }
+  E.boot = function (game) {
+    E.game = game;
+    if (E.headless) return;
+    loadBest();
+    cv = document.getElementById('c'); ctx = cv.getContext('2d'); cv.width = W; cv.height = H;
+    img = ctx.createImageData(W, H); overlay = document.getElementById('ov');
+    const u8 = new Uint8ClampedArray(buf.buffer);
+    function fit() { const k = Math.max(1, Math.min(window.innerWidth / W, window.innerHeight / H)); const kk = k >= 2 ? Math.floor(k) : k; cv.style.width = W * kk + 'px'; cv.style.height = H * kk + 'px'; }
+    window.addEventListener('resize', fit); fit();
+    window.addEventListener('keydown', e => {
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+      if (e.code === 'KeyM') { E.toggleMute(); return; }
+      if (E.mode !== 'play' && (e.code === 'Space' || e.code === 'Enter')) { start(); return; }
+      if (E.mode === 'play' && E.dead && E.deadT > 50 && (e.code === 'Space' || e.code === 'Enter')) { start(); return; }
+      keys[e.code] = true;
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+    function pos(e) { const r = cv.getBoundingClientRect(); const t = e.touches ? e.touches[0] : e; if (!t) return; ptr.x = (t.clientX - r.left) / r.width * W; ptr.y = (t.clientY - r.top) / r.height * H; }
+    cv.addEventListener('pointerdown', e => { pos(e); ptr.down = true; e.preventDefault(); });
+    window.addEventListener('pointermove', e => { if (ptr.down) pos(e); });
+    window.addEventListener('pointerup', () => { ptr.down = false; });
+    window.addEventListener('pointercancel', () => { ptr.down = false; });
+    document.getElementById('mute').onclick = (e) => { e.stopPropagation(); e.target.textContent = E.toggleMute() ? '🔇' : '🔊'; };
+    E.reset(); showTitle();
+    let acc = 0, last = performance.now();
+    function loop(now) {
+      acc += Math.min(100, now - last); last = now;
+      let n = 0;
+      while (acc >= 1000 / 60 && n < 4) { E.tick(); acc -= 1000 / 60; n++; }
+      if (n) { img.data.set(u8); ctx.putImageData(img, 0, 0); }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  };
+
+  root.E = E;
+  if (typeof module !== 'undefined') module.exports = E;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/*META{"title":"Hẻm 7 Avenjer: Ngày Mất Sóng","accent":"#7aff6a"}META*/
+// Game 12 — Hẻm 7 Avenjer: Ngày Mất Sóng. Hai Hẻm 7 va nhau lúc 0 giờ: 11 màn, cảnh chuyện nhại phim đa vũ trụ, 6 cú lật, 6 kỷ vật, 4 cái kết, lưu tiến độ.
+(function () {
+  const PB = { k: '#1a1020', h: '#d8d8e0', s: '#f0b890', g: '#40e0ff', p: '#9a4ac0', b: '#3a2a40', r: '#ff4a4a', m: '#a02030' };
+  const BA = E.S([
+    '....hhh.....',
+    '...hhhhh....',
+    '..hhhhhhh...',
+    '..hssssshh..',
+    '..gggsggg...',
+    '..gksgskg...',
+    '..sssssss...',
+    '...smmms....',
+    '....sss.....',
+    '..ppppppp.r.',
+    '.pppppppprrr',
+    '.sppppppp.r.',
+    '.spppppps...',
+    '..ppppppp...',
+    '..bbbbbbb...',
+    '..bbb.bbb...',
+    '..bbb.bbb...',
+    '.rrrr.rrrr..'], PB);
+  const PC = { n: '#f0d880', N: '#b89040', s: '#f0b890', k: '#1a1020', m: '#c03040', p: '#ff6a9a', b: '#3a2a40', x: '#ffffff', r: '#ff4a2a', w: '#8a5a2a' };
+  const CO = E.S([
+    '.....n......',
+    '....nnn.....',
+    '...nnnnn....',
+    '..nnnnnnn...',
+    '.NNNNNNNNN..',
+    '...sssss....',
+    '...ksssk....',
+    '...sssss....',
+    '....sms.....',
+    '..ppppppp...',
+    '.ppppppppp..',
+    '.sppppppps..',
+    '.spppppp.xx.',
+    '..ppppppxrxx',
+    '..bbbbbbwwww',
+    '..bbb.bbb...',
+    '..bbb.bbb...',
+    '..kkk.kkk...'], PC);
+  const PX = { g: '#40c060', w: '#ffffff', s: '#f0b890', k: '#1a1020', j: '#8a5a30', c: '#e03a3a', b: '#3a3a50', y: '#ffee55', v: '#203040', z: '#c0c0d0' };
+  const XEOM = E.S([
+    '.....gggg.......',
+    '....gggggg......',
+    '....gwgggg......',
+    '....gggggg......',
+    '....vvvvvv......',
+    '....sssss.......',
+    '....sksks.......',
+    '....sssss.......',
+    '...jjjjjj.......',
+    '..jjjjjjjss.....',
+    '..jjjjjj..kk....',
+    '..jjjjjj.kcc....',
+    '.ccccccccccccy..',
+    'ccccccccccccccy.',
+    '.ccbbbbbbbbccc..',
+    '..kkk....kkk....',
+    '.kzzzk..kzzzk...',
+    '..kkk....kkk....'], PX);
+  const PO = { c: '#2a3a8a', y: '#ffd23f', k: '#1a1020', s: '#f0b890', m: '#4a3020', w: '#e8e8e8', u: '#5a8ae0', b: '#20284a', o: '#3a2a20' };
+  const ONG = E.S([
+    '...cccccc...',
+    '..cccyyccc..',
+    '..cccccccc..',
+    '.kkkkkkkkk..',
+    '...sssss....',
+    '...ksssk....',
+    '...mmmmm....',
+    '....sws.....',
+    '..uuuuuuu...',
+    '.uuuyuuuuu..',
+    '.suuuuuuus..',
+    '.suuuuuuuso.',
+    '..uuuuuuu.o.',
+    '..bbbbbbb.o.',
+    '..bbb.bbb...',
+    '..bbb.bbb...',
+    '..kkk.kkk...',
+    '.kkkk.kkkk..'], PO);
+  // <spr-auto> (sinh bởi tools/export_hem7_sprites.py, đừng sửa tay)
+  const VUA_IDLE = E.S([
+    '.............aa..........................aaa.........................',
+    '............abba........................acbba........................',
+    '............abba........................adbba........................',
+    '............adeda......................acefa.........................',
+    '.............adga......................adga..........................',
+    '.............adga......................adga..........................',
+    '.............adga......................adga..........................',
+    '.............adeda....................acefa..........................',
+    '..............adga....................adga...........................',
+    '..............adga....................adga...........................',
+    '..............adga....................adga...........................',
+    '.............aadedaaaaaaaaaaaaaaaaaaaacefaaa.........................',
+    '............acdddddddddddddddddddddddddddddda........................',
+    '...........aceeeeeffeeffeeffeeffeeffeeffeeeeda.......................',
+    '...........adeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeega.......................',
+    '..........acgggggggggggggggggggggggggggggggggda......................',
+    '..........ahiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiia......................',
+    '..........aijhhhhhhhhhhjjjjjjjjjjjjjjjjjjjjjjka......................',
+    '..........aihjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjka......................',
+    '..........aihjjjjjlllllljjjjjjjjjlllllljjjjjjka......................',
+    '..........aijjjjjmnonnnnmjjjjjjjmnonnnnmjjjjjka......................',
+    '..........aijjjjmnmmmmmmnmjjjjjmnmmmmmmnmjjjjka......................',
+    '..........aijjjlnmmnonnmmnljjjlnmmnonnmmnljjjka......................',
+    '..........aijjjjllnmllmnlljjjjjllnmllmnlljjjjka......................',
+    '..........aijjjjjjljlljljjjjjjjjjljlljljjjjjjka......................',
+    '..........aijjjjjjjlppljjjjjjjjjjjlppljjjjjjjka......................',
+    '..........aikjkjkjkjqlkjkjkjkjkjkjklqjkjkjkjkka......................',
+    '..........aikkkkkkkkkkkkkrkkrkkskkkkkkkkkkkkkka......................',
+    '..........aikkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkka......................',
+    '..........aikkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkta......................',
+    '...........afffffffuuuuuuvvvvvvvuuuuuufffffffa.......................',
+    '...........adeewfegfdddddxyyyyyvfddddddeewfega.......................',
+    '..........aceewszfedfeeeeffffffffeeeeceewszfeda......................',
+    '..........adeefzffegfeeeeeeeeeeeeeeeedeefzffega......................',
+    '..........adeeeffeeffeeAAAAAAAAAAyfeedeeeffeefa......................',
+    '..........avdeeeeegffeeAAAAAAAAAAyfeefdeeeeega.......................',
+    '..........axdgeeegffeeeAAAABbbvAAyfeeedgeeegfa.......................',
+    '..........axvvdgfuffeeeyAABBCCbvAvfeeefvdgfvva.......................',
+    '..........axAAvvvudeeeefAAbCCCCvyffeeegxvvvvya.......................',
+    '.........aDAAAAAvudeeeeeAAbCCCCvyfeeeegxAAAAAxa......................',
+    '.........axAAAAyuudeeeeeAAvbCCvvyfeeeeguxAAAAya......................',
+    '.........axyyyyyuEdeeeeeAAAvvvvAyfeeeefuxyyyyva......................',
+    '.........acddddduEudgegeyyyyyyyyvfgegguucddddda......................',
+    '.........adeeeeguEEdegegffffffffffegeguEdeeeega......................',
+    '.........adeeeeguEEdgggggggggggggggggguEdeeeega......................',
+    '.........adeeeeguEEdgggggggggggggggggguEdeeeega......................',
+    '.........adeeeeguEEdDxxxxxwzzzzvxxxxxfuEdeeeega......................',
+    '.........adeeeeguEEuxAAAAAzsssFvAAAAyuuEdeeeega......................',
+    '.........adeeeeguEEGxAAAAAzsssFvAAAAyuuEdeeeega......................',
+    '.........acdddddduEGxAAAAAzsssFvAAAAyuuEcdddddda.....................',
+    '.........adeeeeeguGGxyyyyyzFFFHvyyyyvuuudeeeeega.....................',
+    '.........adeeeeeguGGvvvvvvuuuuuvvvvvvuuudeeeeega.....................',
+    '.........adeeeeeguGGxAAAAyuGGGGxAAAAyuuudeeeeega.....................',
+    '.........adeeeeeguGGxAAAAyuGGGGxAAAAyuuudeeeeega.....................',
+    '.........adgggggfuGGxAAAAyuGGGGxAAAAyuuudgggggfa.....................',
+    '........aIuuuuuuuuGGxAAAAyuGGGGxAAAAyuuuuuuuuuuua....................',
+    '........arGGGGGGGGGcddddddduGGcddddddduuGGGGGGGGa....................',
+    '........arGGGGGGGGGdeeeeeeguGGdeeeeeeguuuGGGGGGGa....................',
+    '........arGGGGGGGGGdgegegeguGGdegegegguuuGGGGGGGa....................',
+    '.......aIGGGGGGGGGGdggggggfuGGdggggggfuuuGGGGGGGra...................',
+    '.......arGGGGGGGGGGuvvvvvvuuGGuvvvvvvuuuuGGGGGGGGa...................',
+    '.......arGGGGGGGGGGGxyAyAyuGGGGxAyAyyuGuuGGGGGGGGa...................',
+    '.......arGGGGGGGGGGGxyyyyyuGGGGxyyyyyuGuuGGGGGGGGa...................',
+    '......aIGGGGGGGGGGGGxyyyyyuGGGGxyyyyyuGGuuGGGGGGGra..................',
+    '......arGGGGGGGGGGGGxyyyyyuGGGGxyyyyyuGGuuGGGGGGGGa..................',
+    '......arGGGGGGGGGGcddddddddducddddddddduuuGGGGGGGGa..................',
+    '......arGGGGGGGGuudeeeeeeeegudeeeeeeeeguuuGGGGGGGGa..................',
+    '.....aIGGGGGGGGGuudeeeeeeeegudeeeeeeeeguuuGGGGGGGGra.................',
+    '.....arGGGGGGGGGGceeeeeeeeeeceeeeeeeeeeduGGGGGGGGGGa.................',
+    '.....arGGGGGGGGGGdggggggggggdggggggggggguGGGGGGGGGGa.................',
+    '.....arGGGuaaaarGdggggggggggdggggggggggfuuaaaarGGGGa.................',
+    '....aIGGuaa....aauuuuuuuuuuaaauuuuuuuuuuaa....aarGGra................',
+    '....araaa........aarGGGuaaa...aaarGGGuaa........aaara................',
+    '.....a.............aaraa.........aaraa.............a.................',
+    '.....................a.............a.................................',
+    '.....................................................................'], { 'a': '#090b10', 'b': '#96ffec', 'c': '#96a2b6', 'd': '#5e697e', 'e': '#3c4456', 'f': '#141821', 'g': '#252b38', 'h': '#4e5870', 'i': '#282e3e', 'j': '#1a1e2a', 'k': '#12151e', 'l': '#3d1621', 'm': '#4e121c', 'n': '#ff4646', 'o': '#ffdcd2', 'p': '#ff968c', 'q': '#39111b', 'r': '#54c264', 's': '#e89828', 't': '#0a0c12', 'u': '#0a2c1a', 'v': '#0e1118', 'w': '#fff0be', 'x': '#40485a', 'y': '#1a1e28', 'z': '#ffcc60', 'A': '#2a303e', 'B': '#e6fffa', 'C': '#3cdcd2', 'D': '#687288', 'E': '#268842', 'F': '#b0601a', 'G': '#14542c', 'H': '#60320e', 'I': '#a0f096' });
+  const VUA_ATK = E.S([
+    '.............aa..........................aaa.........................',
+    '............abba........................acbba........................',
+    '............abba........................adbba........................',
+    '............adeda......................acefa.........................',
+    '.............adga......................adga..........................',
+    '.............adga......................adga..........................',
+    '.............adga......................adga..........................',
+    '.............adeda....................acefa..........................',
+    '..............adga....................adga...........................',
+    '..............adga....................adga..................a........',
+    '..............adga....................adga.................aha.a.....',
+    '.............aadedaaaaaaaaaaaaaaaaaaaacefaaa................a.aha....',
+    '............acdddddddddddddddddddddddddddddda..................aha...',
+    '...........aceeeeeffeeffeeffeeffeeffeeffeeeeda..............a...aha..',
+    '...........adeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeega.............aiaa.aha..',
+    '..........acgggggggggggggggggggggggggggggggggda.............aaia.aha.',
+    '..........ajkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkka...............aiaaha.',
+    '..........akljjjjjjjjjjllllllllllllllllllllllma.............a..aiaaha',
+    '..........akjllllllllllllllllllllllllllllllllma............abaaaiaaha',
+    '..........akjlllllnnnnnnlllllllllnnnnnnllllllma.......aaaaaaaabaiaaha',
+    '..........aklllllopqppppolllllllopqppppolllllma......acdddddaabaaiaha',
+    '..........akllllopoooooopolllllopoooooopollllma......adeeeegaabaaiaha',
+    '..........aklllnpoopqppoopnlllnpoopqppoopnlllma......adeeeegaabaaiaha',
+    '..........akllllnnponnopnnlllllnnponnopnnllllma.....acdeeeegaabaaiaha',
+    '..........akllllllnlnnlnlllllllllnlnnlnllllllma....acedeeeegaabaaiaha',
+    '..........aklllllllnrrnlllllllllllnrrnlllllllma..aaceedeeeegaabaiaaha',
+    '..........akmlmlmlmlsnmlmlmlmlmlmlmnslmlmlmlmma.acdeeedeeeegbaaaiaaha',
+    '..........akmmmmmmmmmmmmmtmmtmmummmmmmmmmmmmmmaaceeeeedggggfa..aiaaha',
+    '..........akmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmvceeeeefaaaaaa..aiaaha.',
+    '..........akmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmwvvdeeefa......aaia.aha.',
+    '...........afffffffxxxxxxvvvvvvvxxxxxxfffffffvvyvdefa......aiaa.aha..',
+    '...........adeezfegfdddddABBBBBvfddddddeezfegvyyyvda........a...aha..',
+    '..........aceezuCfedfeeeeffffffffeeeeceezuCfedvBBva............aha...',
+    '..........adeefCffegfeeeeeeeeeeeeeeeedeefCffegvaaa..........a.aha....',
+    '..........adeeeffeeffeeyyyyyyyyyyBfeedeeeffeefa............aha.a.....',
+    '..........avdeeeeegffeeyyyyyyyyyyBfeefdeeeeega..............a........',
+    '..........aAdgeeegffeeeyyyyDbbvyyBfeeedgeeegfa.......................',
+    '.........aEyvvdgfxffeeeByyDDiibvyvfeeefxdgfaa........................',
+    '.........aAyyyvvxxdeeeefyybiiiivBffeeegxxaa..........................',
+    '.........aAyyyyBxFdeeeeeyybiiiivBfeeeegxGa...........................',
+    '........aEyyyyyvxFdeeeeeyyvbiivvBfeeeegxGa...........................',
+    '........aABBBBcxxFdeeeeeyyyvvvvyBfeeeefxFta..........................',
+    '........acddddgxFFxdgegeBBBBBBBBvfgeggxxFGa..........................',
+    '........adeeeegxFFFdegegffffffffffegegxFFGa..........................',
+    '........adeeeegxFFFdggggggggggggggggggxFFGa..........................',
+    '........adeeeeedxFFdggggggggggggggggggxFFFta.........................',
+    '.........adeeeegxFFdEAAAAAzCCCCvAAAAAfxFFFGa.........................',
+    '.........adeeeegxFFxAyyyyyCuuuHvyyyyBxxFFFGa.........................',
+    '........aIcddddddxFGAyyyyyCuuuHvyyyyBxxFFFGa.........................',
+    '........atdeeeeegxFGAyyyyyCuuuHvyyyyBxxFFFFta........................',
+    '.......aIFdeeeeegxGGABBBBBCHHHJvBBBBvxxxFFFGa........................',
+    '.......atFdeeeeegxGGvvvvvvxxxxxvvvvvvxxxFFFGa........................',
+    '......aIFFdeeeeegxGGAyyyyBxGGGGAyyyyBxxxFFFGa........................',
+    '......atFGdgggggfxGGAyyyyBxGGGGAyyyyBxxxFGFGta.......................',
+    '......atGFxxxxxxxxGGAyyyyBxGGGGAyyyyBxxxGFGFGa.......................',
+    '.....aIGFGFGFGFGFGGGAyyyyBxGGGGAyyyyBxxxFGFGGa.......................',
+    '.....atFGFGFGFGFGFGcdddddddxGGcdddddddxxGFGFGa.......................',
+    '.....atGGGGGGGGGGGGdeeeeeegxGGdeeeeeegxxxGGGGta......................',
+    '....aIGGGGGGGGGGGGGdgegegegxGGdegegeggxxxGGGGGa......................',
+    '....atGGGGGGGGGGGGGdggggggfxGGdggggggfxxxGGGGGa......................',
+    '....atGGGGGGGGGGGGGxvvvvvvxxGGxvvvvvvxxxxGGGGGa......................',
+    '....atGGGGGGGGGGGGGGAByByBxGGGGAyByBBxGxxGGGGGa......................',
+    '...aIGGGGGGGGGGGGGGGABBBBBxGGGGABBBBBxGxxGGGGGta.....................',
+    '...atGGGGGGGGGGGGGGGABBBBBxGGGGABBBBBxGGxxGGGGGa.....................',
+    '...atGGGGGGGGGGGGGGGABBBBBxGGGGABBBBBxGGxxGGGGGa.....................',
+    '..aIGGGGGGGGGGGGGGcdddddddddxcdddddddddxxxGGGGGa.....................',
+    '..atGGGGGGGGGGGGxxdeeeeeeeegxdeeeeeeeegxxxGGGGGta....................',
+    '..atGGGGGGGGGGGGxxdeeeeeeeegxdeeeeeeeegxxxGGGGGGa....................',
+    '.aIGGGGGGGGGGGGGGceeeeeeeeeeceeeeeeeeeedxGGGGGGGa....................',
+    '.atGGGGGGGGGGGGGGdggggggggggdgggggggggggxGGGGGGGa....................',
+    '.atGGGxaatGGGGGGGdggggggggggdggggggggggfaaatGGGGta...................',
+    'aIGxaaa..aatGGGGGxxxxxaaaaxxxxxxxxxxxaaa...aatGGGa...................',
+    'ataa.......atGGGGGGxaa....aaatGGGGxaa........aaata...................',
+    '.a..........aatGGxaa.........aaataa.............a....................',
+    '..............ataa..............a....................................',
+    '...............a.....................................................'], { 'a': '#090b10', 'b': '#96ffec', 'c': '#96a2b6', 'd': '#5e697e', 'e': '#3c4456', 'f': '#141821', 'g': '#252b38', 'h': '#1ca0a0', 'i': '#3cdcd2', 'j': '#4e5870', 'k': '#282e3e', 'l': '#1a1e2a', 'm': '#12151e', 'n': '#3d1621', 'o': '#4e121c', 'p': '#ff4646', 'q': '#ffdcd2', 'r': '#ff968c', 's': '#39111b', 't': '#54c264', 'u': '#e89828', 'v': '#0e1118', 'w': '#0a0c12', 'x': '#0a2c1a', 'y': '#2a303e', 'z': '#fff0be', 'A': '#40485a', 'B': '#1a1e28', 'C': '#ffcc60', 'D': '#e6fffa', 'E': '#687288', 'F': '#268842', 'G': '#14542c', 'H': '#b0601a', 'I': '#a0f096', 'J': '#60320e' });
+  const VUA_HURT = E.S([
+    '.....................................................................',
+    '.....................................................................',
+    '..........a..........................................................',
+    '.........aba.....................................a...................',
+    '..........a.....................................aba..................',
+    '.................................................a...................',
+    '............aa.......................................................',
+    '...........acca......................................................',
+    '...........accda...............................a.....................',
+    '............adedaa...........................aafaaa..................',
+    '.............adgdda.......................aaafdgdcca.................',
+    '..............aadedaaaaaaaaaaaaaaaaaaaaaaafddghaacca.................',
+    '..............afdddddddddddddddddddddddddddddda..aa..................',
+    '.............afeeeeehheehheehheehheehheehheeeeda.....................',
+    '.............adeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeega.....................',
+    '............afgggggggggggggggggggggggggggggggggda....................',
+    '........a...aijjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjja....................',
+    '.......aba..ajkiiiiiiiiiikkkkkkkkkkkkkkkkkkkkkkla....................',
+    '........aba.ajikkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkla....a...............',
+    '.........a..ajikkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkla..aaba..............',
+    '............ajkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkla.abaa...............',
+    '............ajkkkkkkmkkkmkkkkkkkkkkkmkkkmkkkkkkla..a.................',
+    '............ajkkkkkkkmkmkkkkkkkkkkkkkmkmkkkkkkkla....................',
+    '............ajkkkkkkkkmkkkkkkkkkkkkkkkmkkkkkkkkla....................',
+    '............ajkkkkkkkmkmkkkkkkkkkkkkkmkmkkkkkkkla....................',
+    '............ajkkkkkkmkkkmkkkkkkkkkkkmkkkmkkkkkkla....................',
+    '............ajlklklklklklklklklklklklklklklklklla....................',
+    '............ajlllllllllllllnllnllolllllllllllllla....................',
+    '............ajlllllllllllllllllllllllllllllllllla....................',
+    '............ajlllllllllllllllllllllllllllllllllpa....................',
+    '...........afhhhhhhqqqqqqqqrrrrrrrqqqqhhhhhhhaaa.....................',
+    '...........adeesheghdddddddtuuuuurhddddeeshega.......................',
+    '..........afeesobhedheeeeeehhhhhhhheefeesobheda......................',
+    '..........adeehbhhegheeeeeeeeeeeeeeeedeehbhhega......................',
+    '.........avdeeehheehheewwwwwwwwwwuheedeeehheeha......................',
+    '........avwrdeeeeeghheewwwwwwwwwwuheehdeeeeegrra.....................',
+    '.......afrwwdgeeeghheeewwwwxyyrwwuheeedgeeeghrwfa....................',
+    '......afedrwrrdghqhheeeuwwxxzzyrwrheeehqdghrrrfeda...................',
+    '.....afeeedrraaqqqdeeeehwwyzzzzruhheeegqqqarwfeeeda..................',
+    '.....adeeeeda.anAAdeeeeewwyzzzzruheeeegqABaafeeeega..................',
+    '....afeeeeha.aCAAAdeeeeewwryzzrruheeeegqAAnaadeeeeda.................',
+    '...afeeeega..anAAAdeeeeewwwrrrrwuheeeehqAABa.adeeeedaa...............',
+    '..afdddddda..anAAAqdgegeuuuuuuuurhgeggqqAABa.adfdddddda..............',
+    '..adeeeeega.aCAAAAAdegeghhhhhhhhhhegegqAAAAna.adeeeeega..............',
+    '..adeeeeega.anAAAAAdggggggggggggggggggqAAAABa.adeeeeega..............',
+    '..adeeeeega.anAAAAAdggggggggggggggggggqAAAABa.adeeeeega..............',
+    '..adeeeeegaaCAAAAAAdvtttttsbbbbrttttthqAAAAAnaadeeeeega..............',
+    '..adggggghaanAAAAAAqtwwwwwboooDrwwwwuqqAAAAABaadgggggha..............',
+    '...aaaaaaaaCAAAAAAABtwwwwwboooDrwwwwuqqAAAAAAnaaaaaaaa...............',
+    '..........anAAAAAAABtwwwwwboooDrwwwwuqqAAAAAABa......................',
+    '..........anAAAAAABBtuuuuubDDDEruuuurqqqAAAAABa......................',
+    '.........aCAAAAAAABBrrrrrrqqqqqrrrrrrqqqAAAAAAna.....................',
+    '.........anABABABABBtwwwwuqBBBBtwwwwuqqqBABABABa.....................',
+    '.........anBABABABBBtwwwwuqBBBBtwwwwuqqqABABABBa.....................',
+    '.........anABABABABBtwwwwuqBBBBtwwwwuqqqBABABABa.....................',
+    '........aCABABABABBBtwwwwuqBBBBtwwwwuqqqABABABAna....................',
+    '........anBBBBBBBBBfdddddddqBBfdddddddqqBBBBBBBBa....................',
+    '........anBBBBBBBBBdeeeeeegqBBdeeeeeegqqqBBBBBBBa....................',
+    '........anBBBBBBBBBdgegegegqBBdegegeggqqqBBBBBBBa....................',
+    '.......aCBBBBBBBBBBdgggggghqBBdgggggghqqqBBBBBBBna...................',
+    '.......anBBBBBBBBBBqrrrrrrqqBBqrrrrrrqqqqBBBBBBBBa...................',
+    '.......anBBBBBBBBBBBtuwuwuqBBBBtwuwuuqBqqBBBBBBBBa...................',
+    '.......anBBBBBBBBBBBtuuuuuqBBBBtuuuuuqBqqBBBBBBBBa...................',
+    '......aCBBBBBBBBBBBBtuuuuuqBBBBtuuuuuqBBqqBBBBBBBna..................',
+    '......anBBBBBBBBBBBBtuuuuuqBBBBtuuuuuqBBqqBBBBBBBBa..................',
+    '......anBBBBBBBBBBfdddddddddqfdddddddddqqqBBBBBBBBa..................',
+    '......anBBBBBBBBqqdeeeeeeeegqdeeeeeeeegqqqBBBBBBBBa..................',
+    '.....aCBBBBBBBBBqqdeeeeeeeegqdeeeeeeeegqqqBBBBBBBBna.................',
+    '.....anBBBBBBBBBBfeeeeeeeeeefeeeeeeeeeedqBBBBBBBBBBa.................',
+    '.....anBBBBBBBBBBdggggggggggdgggggggggggqBBBBBBBBBBa.................',
+    '.....anBBBqaaaanBdggggggggggdgggggggggghqqaaaanBBBBa.................',
+    '....aCBBqaa....aaqqqqqqqqqqaaaqqqqqqqqqqaa....aanBBna................',
+    '....anaaa........aanBBBqaaa...aaanBBBqaa........aaana................',
+    '.....a.............aanaa.........aanaa.............a.................',
+    '.....................a.............a.................................',
+    '.....................................................................'], { 'a': '#090b10', 'b': '#ffcc60', 'c': '#105054', 'd': '#5e697e', 'e': '#3c4456', 'f': '#96a2b6', 'g': '#252b38', 'h': '#141821', 'i': '#4e5870', 'j': '#282e3e', 'k': '#1a1e2a', 'l': '#12151e', 'm': '#ff4646', 'n': '#54c264', 'o': '#e89828', 'p': '#0a0c12', 'q': '#0a2c1a', 'r': '#0e1118', 's': '#fff0be', 't': '#40485a', 'u': '#1a1e28', 'v': '#687288', 'w': '#2a303e', 'x': '#e6fffa', 'y': '#96ffec', 'z': '#3cdcd2', 'A': '#268842', 'B': '#14542c', 'C': '#a0f096', 'D': '#b0601a', 'E': '#60320e' });
+  const VUA_M = { cx: 28, core: 38, w: 69, h: 76 };
+  const VUA_HEAD = E.S([
+    '...aa..........................aaa...',
+    '..abba........................acbba..',
+    '..abba........................adbba..',
+    '..adeda......................acefa...',
+    '...adga......................adga....',
+    '...adga......................adga....',
+    '...adga......................adga....',
+    '...adeda....................acefa....',
+    '....adga....................adga.....',
+    '....adga....................adga.....',
+    '....adga....................adga.....',
+    '...aadedaaaaaaaaaaaaaaaaaaaacefaaa...',
+    '..acdddddddddddddddddddddddddddddda..',
+    '.aceeeeeffeeffeeffeeffeeffeeffeeeeda.',
+    '.adeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeega.',
+    'acgggggggggggggggggggggggggggggggggda',
+    'ahiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiia',
+    'aijhhhhhhhhhhjjjjjjjjjjjjjjjjjjjjjjka',
+    'aihjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjka',
+    'aihjjjjjlllllljjjjjjjjjlllllljjjjjjka',
+    'aijjjjjmnonnnnmjjjjjjjmnonnnnmjjjjjka',
+    'aijjjjmnmmmmmmnmjjjjjmnmmmmmmnmjjjjka',
+    'aijjjlnmmnonnmmnljjjlnmmnonnmmnljjjka',
+    'aijjjjllnmllmnlljjjjjllnmllmnlljjjjka',
+    'aijjjjjjljlljljjjjjjjjjljlljljjjjjjka',
+    'aijjjjjjjlppljjjjjjjjjjjlppljjjjjjjka',
+    'aikjkjkjkjqlkjkjkjkjkjkjklqjkjkjkjkka',
+    'aikkkkkkkkkkkkkrkkrkkskkkkkkkkkkkkkka',
+    'aikkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkka',
+    'aikkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkta',
+    '.afffffffuuuuuuvvvvvvvuuuuuufffffffa.'], { 'a': '#090b10', 'b': '#96ffec', 'c': '#96a2b6', 'd': '#5e697e', 'e': '#3c4456', 'f': '#141821', 'g': '#252b38', 'h': '#4e5870', 'i': '#282e3e', 'j': '#1a1e2a', 'k': '#12151e', 'l': '#3d1621', 'm': '#4e121c', 'n': '#ff4646', 'o': '#ffdcd2', 'p': '#ff968c', 'q': '#39111b', 'r': '#54c264', 's': '#e89828', 't': '#0a0c12', 'u': '#0a2c1a', 'v': '#0e1118' });
+  const M_BO = E.S([
+    '.................abcca.',
+    '.................adcca.',
+    '......aaaaaaa...abeea..',
+    '....aafggggggaa.adea...',
+    '...afghhhhhhhggabeea...',
+    '..afhhhhccchhhhgdeaa...',
+    '.afhhhhchhhchhhhidija..',
+    'afhhhhhhhchhhhhkliilja.',
+    'agmmmmmmmmmmmmklllnnlja',
+    'aooooooooooooojllnppnqa',
+    '.adrrrrrrrrrrrjlllnnlqa',
+    '..adrrrrrrrrrrjllllllia',
+    '..asdrrrrrrrrrojllllia.',
+    '.atuaadrrrrrosssjqqia..',
+    'autsa.assaaaaatsaaaa...',
+    '.asa...asa...asa.......'], { 'a': '#090b10', 'b': '#96a2b6', 'c': '#96ffec', 'd': '#5e697e', 'e': '#3c4456', 'f': '#a0f096', 'g': '#54c264', 'h': '#268842', 'i': '#0a0c12', 'j': '#282e3e', 'k': '#4e5870', 'l': '#1a1e2a', 'm': '#14542c', 'n': '#71212d', 'o': '#141821', 'p': '#ff4646', 'q': '#12151e', 'r': '#252b38', 's': '#0e1118', 't': '#2a303e', 'u': '#1a1e28' });
+  const M_KHIEN = E.S([
+    '..abca.......................',
+    '..acda.......................',
+    '...accaaaaaaaaaaa............',
+    '..abceecccccccccca...........',
+    '..acceefffffffffda.a.........',
+    '.abdeedddddddddddcaga........',
+    '.ahhhhhhhhhhhhhhhhagga.......',
+    '.aijjjjjjjjjjjgjjkagga..a....',
+    '.aijjlllllljjjggjkamga.aga...',
+    '.aijlnnnnnnljjmgjkamga.agga..',
+    '.aijjlllllljjjmgjkamgaaamgaa.',
+    '.aijjjjjjjjjopppppppppppppppa',
+    '.aijjjjjjjjjpqqqrqqqqqrqqqqsa',
+    'abikkkkkkkkkpqqqrqqqqqrqqqqsa',
+    'aceeeeeeeeeepqqqrqqqqqrqqqqsa',
+    'acffffffffffprrrrrrrrrrrrrrsa',
+    'acffffffffffprqqqqqrqqqqqrqsa',
+    'acffffffffffprqqqqqrqqqqqrqsa',
+    'acffffffffffprqqqqqrqqqqqrqsa',
+    'acffffffffbccccrrrrrrrrrrrrsa',
+    'acffffffffcfffdrrqqqqqrqqqqsa',
+    'acffffffffcfffdrrqqqqqrqqqqsa',
+    'acdfdfdfdfcfffdrrqqqqqrqqqqsa',
+    'acfdfdfdfdcddderrrrrrrrrrrrsa',
+    'acddddddddeerrrrqqqrqqqqqrqsa',
+    'acddddddddddprqqqqqrqqqqqrqsa',
+    'acddddddddddprsqsqsrsqsqsrssa',
+    'acddddddddddprrrrrrrrrrrrrrsa',
+    '.aaatttttaatpsssrsssssrsssssa',
+    '...auvvvwaaupsssrsssssrsssssa',
+    '...auvwvwaaupsssrsssssrsssssa',
+    '...auwwwwaauprrrrrrrrrrrrrrsa',
+    '..abccccccbcprsssssrsssssrssa',
+    '..acffffffcfpssssssssssssssra',
+    '..acdfdfdfcfeeeeeeaaaaaaaaaa.',
+    '..acddddddcddddddea..........'], { 'a': '#090b10', 'b': '#96a2b6', 'c': '#5e697e', 'd': '#252b38', 'e': '#141821', 'f': '#3c4456', 'g': '#e89828', 'h': '#0a0c12', 'i': '#282e3e', 'j': '#1a1e2a', 'k': '#12151e', 'l': '#71212d', 'm': '#fff0be', 'n': '#ff4646', 'o': '#ffaa78', 'p': '#e26e3c', 'q': '#b84226', 'r': '#461612', 's': '#80281c', 't': '#0e1118', 'u': '#40485a', 'v': '#2a303e', 'w': '#1a1e28' });
+  const M_KHIEN_HA = E.S([
+    '..abca.......................',
+    '..acda.......................',
+    '...accaaaaaaaaaaa............',
+    '..abceecccccccccca...........',
+    '..acceefffffffffda...........',
+    '.abdeedddddddddddca..........',
+    '.agggggggggggggggga..........',
+    '.ahiiiiiiiiiiiiiija..........',
+    '.ahiikkkkkkiiiiiija..........',
+    '.ahikllllllkiiiiija..........',
+    '.ahiikkkkkkiiiiiija..........',
+    '.ahiiiiiiiiiiiiiija..........',
+    '.ahiiiiiiiiiiiiiija..........',
+    'abhjjjjjjjjjjjjjjgea.........',
+    'aceeeeeeeeeeeeeeeeea.........',
+    'acffffffffffffffffda.........',
+    'acffffffffffffffffda.........',
+    'acffffffffffffffffda.........',
+    'acffffffffffffffffdaaaaaaaaa.',
+    'acffffffffffmnnnnnnnnnnnnnnna',
+    'acffffffffffnooopooooopooooqa',
+    'acffffffffffnooopooooopooooqa',
+    'acdfdfdfdfdfnooopooooopooooqa',
+    'acfdfdfdfdfdnppppppppppppppqa',
+    'acddddddddddnpooooopooooopoqa',
+    'acddddddddddnpooooopooooopoqa',
+    'acddddddddddnpooooopooooopoqa',
+    'acddddddddbccccppppppppppppqa',
+    '.aaarrrrracfffdppooooopooooqa',
+    '...astttuacfffdppqoqoqpqoqoqa',
+    '...astutuacfffdppqqqqqpqqqqqa',
+    '...asuuuuacdddeppppppppppppqa',
+    '..abcccccceeppppqqqpqqqqqpqqa',
+    '..acffffffcfnqqqqqqqqqqqqqqpa',
+    '..acdfdfdfcfeeeeeeaaaaaaaaaa.',
+    '..acddddddcddddddea..........'], { 'a': '#090b10', 'b': '#96a2b6', 'c': '#5e697e', 'd': '#252b38', 'e': '#141821', 'f': '#3c4456', 'g': '#0a0c12', 'h': '#282e3e', 'i': '#1a1e2a', 'j': '#12151e', 'k': '#71212d', 'l': '#ff4646', 'm': '#ffaa78', 'n': '#e26e3c', 'o': '#b84226', 'p': '#461612', 'q': '#80281c', 'r': '#0e1118', 's': '#40485a', 't': '#2a303e', 'u': '#1a1e28' });
+  const M_DRONE = E.S([
+    'aaaaaaaaa.....................aaaaaaaaa.',
+    'bbbbbbbbba...................abbbbbbbbba',
+    'aabbbbbaa......aaaaaaaaa......aabbbbbaa.',
+    '..acdeeeaa...aafffggggggaaa..aaceedea...',
+    '...aaaedeeaaafgghhhhhhhhgggaacediaaa....',
+    '......aaedeefhhhhhhhhhhhhhhgidiaa.......',
+    '........aafghjjjjjjjjjjjjjklgga.........',
+    '.........aghhjmmmjmmmjmmmjklhna.........',
+    '........afhhhjmjmjmjmjmjmjklhhga........',
+    '........aghhhjmmmjmmmjmmmjklhhna........',
+    '........agnhnjjjmjjjmjjjmjklnhla........',
+    '.........agnnjmmmjmmmjmmmjklnna.........',
+    '.........agnnkkkkkkkkkkkkkolnla.........',
+    '..........aaglllllllllllllllaa..........',
+    '............agnnnnnnnnnnnnla............',
+    '.............aaagceeeeelaaa.............',
+    '................aeppppda................',
+    '................aeppppda................',
+    '................aeppppda................',
+    '................aeqqqqia................',
+    '.................aqqqqa.................',
+    '..................aaaa..................'], { 'a': '#090b10', 'b': '#becdd7', 'c': '#687288', 'd': '#1a1e28', 'e': '#40485a', 'f': '#96a2b6', 'g': '#5e697e', 'h': '#3c4456', 'i': '#0e1118', 'j': '#1a1e2a', 'k': '#12151e', 'l': '#141821', 'm': '#ff4646', 'n': '#252b38', 'o': '#0a0c12', 'p': '#2a303e', 'q': '#96ffec' });
+  const M_TRAU = E.S([
+    'abb...........................bbb............bbb',
+    'bbab.........................bcccb..........bccc',
+    'babb.........................bcccb.........bdccc',
+    'bbbdb.......................bdcccb.........beccc',
+    'deefeb......................befffeb.......bdfffg',
+    'befffeb......................beffhb.......beffhb',
+    '.beffhb......................beffhb.......beffhb',
+    '..beffeb.....................befffeb.....bdfffgb',
+    '..befffebbbbbbbbbbbbbbbbbbbbbbbeffhb.....beffhb.',
+    '...befhheijjjjjjjjjjjjjjjjjjjjjeffhib....beffhb.',
+    '....bebiiikkkkkkkkkkkkkkkkkkkkkefffeibbbbdfffgb.',
+    '.....bikkkkkkkkkkkkkkkkkkkkkkkkiehhgijjjjehhhb..',
+    '....blkkkkkkkkkkkkkkkkkkkkkkkkkkeiiiikkkkiiieib.',
+    '....bjkkkkmmmmmmmmmmmmmmmmmmnikliikkkkkkkkkkiijb',
+    '....bjkkkkmoomoomppmppmqqmmmnikjkkkkkkkkkkkkkkrb',
+    '....bjkkkkmoomoomppmppmqqmmmnikjkkbkkkkkkkkbkkrb',
+    '....bjkkkkmoomoomppmppmqqmmmnikjkkksbkkkkbkkkkrb',
+    '....bjkkkkmoomoomppmppmqqmmmnikjkksttkkksttkkkrb',
+    '....bjkkkknnnnnnnnnnnnnnnnnnuikjkkkstkkkkstkkkrb',
+    '....bjkkkkiiiiiiiiiiiiiiiiiiiikjkkkkkkkkkkkkkkrb',
+    '....bjkkkkkkkkkkkkkkkkkkkkkkkkkjkkkkkkkkkkkkkkrb',
+    '....bjkkkkkkkkkkkkkkkkkkkkkkkkkjkkkkkkkkkkkkkkrb',
+    '....bjrkrkrkrkrkrkrkrkrkrkrkrkrjrkrkrkrvwwikrkrb',
+    '....bjkrkrkrkrkrkrkrkrkrkrkrkrkjrrrrrrvxhywirrrb',
+    '....bjrrrrrrrrrrrrrrrrrrrrrrrrrjrrrrrvxhfgywirrb',
+    '....bjrrrrrrrrrrrrrrrrrrrrrrrrrjrrrrrwxygyyyirrb',
+    '....bjrrrrrrrrrrrrrrrrrrrrrrrrrjrrrrriwxyyyiirib',
+    '....bjrrrrrrrrrrrrrrrrrrrrrrrrrijrrrrriwzyiirib.',
+    '.....bjrrrrrrrrrrrrrrrrrrrrrrrrrijrrrrriiiirib..',
+    '......bjrrrrrrrrrrrrrrrrrrrrrrrrriiiigggbbbbb...',
+    '.......bjrrrrrrrrrrrrrrrrrrrrrrrrrriggfhb.......',
+    '........bggggggbggggggbbbbbggggggbgggffhb.......',
+    '........behfhfhbefhfhhb...behfhfhbefhfhhb.......',
+    '........behhhhhbehhhhhb...behhhhhbehhhhhb.......',
+    '........behhhhhbehhhhhb...behhhhhbehhhhhb.......',
+    '........behhhhgbehhhhgb...behhhhgbehhhhgb.......',
+    '.........bbbbbb.bbbbbb.....bbbbbb.bbbbbb........'], { 'a': '#78828c', 'b': '#090b10', 'c': '#96ffec', 'd': '#687288', 'e': '#40485a', 'f': '#2a303e', 'g': '#0e1118', 'h': '#1a1e28', 'i': '#141821', 'j': '#5e697e', 'k': '#3c4456', 'l': '#96a2b6', 'm': '#1a1e2a', 'n': '#12151e', 'o': '#54c264', 'p': '#14542c', 'q': '#c82430', 'r': '#252b38', 's': '#823443', 't': '#ff4646', 'u': '#0a0c12', 'v': '#fff0be', 'w': '#ffcc60', 'x': '#e89828', 'y': '#60320e', 'z': '#b0601a' });
+  // </spr-auto>
+  // bốn loại thuộc hạ: máu, vùng trúng đòn (nửa rộng, nửa cao), điểm, màu nổ
+  let MK = null;
+  function mk() { if (!MK) MK = {
+    bo: { spr: M_BO, hp: 3, rw: 8, rh: 6, pts: 10, col: ['#2aa04a', '#3cdcd0', '#fff'] },
+    khien: { spr: M_KHIEN, hp: 9, rw: 12, rh: 15, pts: 30, col: ['#b84226', '#e8982a', '#fff'] },
+    drone: { spr: M_DRONE, hp: 5, rw: 15, rh: 8, pts: 25, col: ['#5e6c84', '#ff4646', '#fff'] },
+    trau: { spr: M_TRAU, hp: 16, rw: 18, rh: 14, pts: 50, col: ['#3c4458', '#e8982a', '#fff'] } }; return MK; }
+  function spawn(s, k, x, y, o) { const D = mk()[k]; const e = Object.assign({ k, x, y, x0: x, ph: 0, amp: 0, hp: D.hp, slow: 0, sp: 0.9, t: 0, rw: D.rw, rh: D.rh, dir: 1 }, o || {}); s.en.push(e); return e; }
+  const DEP = E.S(['.rrr.', 'rrrrr', 'rrwrr', 'rrrrr', 'rrrrr', '.rrr.'], { r: '#ff4a4a', w: '#ffd0d0' });
+  let DDEP = null; function darkDep() { if (!DDEP) DDEP = E.S(['.rrr.', 'rrrrr', 'rrwrr', 'rrrrr', 'rrrrr', '.rrr.'], { r: '#8a3ac0', w: '#e2b8ff' }); return DDEP; }
+  // ---------- thêm hình ----------
+  const CU = E.S([
+    '.k......k......k.',
+    '.k......k......k.',
+    'kkkkkkkkkkkkkkkkk',
+    'kwwwwwwwwwwwwwwwk',
+    'kwqqqqqqqqqqqqqwk',
+    'kwqgqgqgqqyyyyqwk',
+    'kwqqqqqqqqyrryqwk',
+    'kwqqqqqqqqyyyyqwk',
+    'kwwwwwwwwwwwwwwwk',
+    'kkkkkkkkkkkkkkkkk'], { k: '#2a2a2a', w: '#d8d0c0', q: '#b0a890', g: '#40c060', y: '#f0e070', r: '#c03030' });
+  const TITLE = 'HẺM 7 AVENJER: NGÀY MẤT SÓNG'; // tên game: đổi ở đây và ở dòng META
+  const HEROES = [
+    { spr: BA, name: 'BÀ TƯ', say: 'ĐỨNG LẠI CHO BÀ!', col: '#c07af0', sp: 2.4, cd: 26 },
+    { spr: CO, name: 'CÔ BA', say: 'XÔI NÓNG ĐÂY!', col: '#ff6a9a', sp: 2.6, cd: 13 },
+    { spr: XEOM, name: 'CHÚ SÁU', say: 'BÍP BÍP! ĐI ĐÂU?', col: '#40c060', sp: 3.6, cd: 6 },
+    { spr: ONG, name: 'ÔNG CHÍN', say: 'TUÝT! ĐỖ SAI CHỖ!', col: '#5a8ae0', sp: 2.5, cd: 40 }
+  ];
+  const WHO = { ba: { spr: BA, name: 'BÀ TƯ', col: '#c07af0' }, co: { spr: CO, name: 'CÔ BA', col: '#ff6a9a' }, sau: { spr: XEOM, name: 'CHÚ SÁU', col: '#40c060' },
+    chin: { spr: ONG, name: 'ÔNG CHÍN', col: '#5a8ae0' }, vua: { spr: VUA_HEAD, name: 'VUA MẤT SÓNG', col: '#ff4a4a' }, cu: { spr: CU, name: 'CỤC PHÁT CŨ', col: '#e0d8a0' },
+    hd: { spr: null, name: 'HOÁ ĐƠN', col: '#ffffff' }, nar: { spr: null, name: '', col: '#c0b0d0' } };
+  const TAUNT = ['MẬT KHẨU SAI!', 'ĐANG TẢI...', 'CÒN 1 VẠCH THÔI!', 'LAG ĐI!', 'HẾT DUNG LƯỢNG!'];
+  const HOUSES = []; for (let i = 0, x = -4; x < 184; i++) { const w = 22 + (i * 7) % 14, h = 50 + (i * 37) % 46; HOUSES.push({ x, w, h, c: ['#1a2e24', '#22382a', '#16261e', '#2a4030'][i % 4], seed: i }); x += w; }
+  const STARS = []; for (let i = 0; i < 40; i++) STARS.push({ x: (i * 53) % 180, y: (i * 89) % 150 + 16 });
+  const GY = 280;
+
+  // ---------- nhân vật thêm cho bản kịch bản mở rộng ----------
+  const BIN = E.S([
+    '...hhhh...',
+    '..hhhhhh..',
+    '..hssssh..',
+    '..skssks..',
+    '..ssssss..',
+    '...smms...',
+    '..tttttt..',
+    '.stttttts.',
+    '.s.tttt.s.',
+    '...tttt...',
+    '...bbbb...',
+    '...b..b...',
+    '...b..b...',
+    '..lw..wl..'], { h: '#2a1a10', s: '#f0b890', k: '#1a1020', m: '#c03040', t: '#ffd23f', b: '#2a6ad0', l: '#40e0ff', w: '#ffffff' });
+  const BINTL = E.S([
+    '....hhhh....',
+    '...hhhhhh...',
+    '...hssssh...',
+    '...vvvvvv...',
+    '...ssssss...',
+    '....smms....',
+    '.....ss.....',
+    '..jjjjjjjj..',
+    '.jjJjjjjJjj.',
+    '.jjJjjjjJjj.',
+    '.ss.jjjj.ss.',
+    '....jjjj....',
+    '....bbbb....',
+    '....bb.bb...',
+    '....bb.bb...',
+    '....bb.bb...',
+    '....bb.bb...',
+    '...kkk.kkk..'], { h: '#2a1a10', s: '#f0b890', v: '#40e0ff', m: '#c03040', j: '#c8d0d8', J: '#8890a0', b: '#2a3040', k: '#1a1020' });
+  const UT = E.S([
+    '...oooooo...',
+    '..oooooooo..',
+    '..oOOOOOOo..',
+    '...ssssss...',
+    '...skssks...',
+    '...ssssss...',
+    '....smms....',
+    '..uuuuuuuu..',
+    '.uuuuuuuuuu.',
+    '.uuuuuuuuuu.',
+    '.ss.uuuu.ssa',
+    '....uuuu...a',
+    '....bbbb....',
+    '....bb.bb...',
+    '....bb.bb...',
+    '....bb.bb...',
+    '....bb.bb...',
+    '...kkk.kkk..'], { o: '#ff9a2a', O: '#c06010', s: '#f0b890', k: '#1a1020', m: '#c03040', u: '#2a5ab0', b: '#20284a', a: '#40e0ff' });
+  // Bà Tư Bóng Tối: cùng dáng Bà Tư, tóc đen, áo tím than, mắt đỏ
+  const BONG = (function () { const d = new Uint32Array(BA.d.length); const map = {}; map[E.C(PB.h)] = E.C('#24202c'); map[E.C(PB.p)] = E.C('#3a1a4a'); map[E.C(PB.g)] = E.C('#ff3030'); map[E.C(PB.r)] = E.C('#7a0018'); map[E.C(PB.b)] = E.C('#141018');
+    for (let i = 0; i < d.length; i++) d[i] = map[BA.d[i]] || BA.d[i]; return { w: BA.w, h: BA.h, d }; })();
+  Object.assign(WHO, {
+    bin: { spr: BIN, name: 'BÉ BIN', col: '#ffd23f' }, bintl: { spr: BINTL, name: 'BIN TƯƠNG LAI', col: '#c8d0d8' },
+    bong: { spr: BONG, name: 'BÀ TƯ BÓNG TỐI', col: '#a040ff' }, ut: { spr: UT, name: 'ANH THỢ MẠNG', col: '#ff9a2a' },
+    loa: { spr: null, name: 'LOA PHƯỜNG', col: '#ffd23f' }, khien: { spr: M_KHIEN, name: 'KHIÊN TƯỜNG LỬA', col: '#e8982a' },
+    drone: { spr: M_DRONE, name: 'DRONE PING 999', col: '#ff4646' }, bo: { spr: M_BO, name: 'BỌ RỚT MẠNG', col: '#3cdcd0' },
+    trau: { spr: M_TRAU, name: 'TRÂU NGỐN DATA', col: '#e8982a' }
+  });
+  WHO.cu.name = 'CỤC PHÁT CŨ';
+
+  // ---------- bản sao tím của Hẻm 7 Ngược, và lật ngược hình để treo trên trời ----------
+  function darkOf(spr) { const R = ['#120818', '#24103a', '#3e1a5e', '#6a2e92', '#a060cc', '#e2b8ff'], d = new Uint32Array(spr.d.length);
+    for (let i = 0; i < d.length; i++) { const c = spr.d[i]; if (!c) continue; const l = (((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.5 + (c & 255) * 0.2) / 256; d[i] = E.C(R[Math.min(5, Math.floor(l * 6.2))]); }
+    return { w: spr.w, h: spr.h, d }; }
+  function vflip(spr) { const d = new Uint32Array(spr.d.length); for (let j = 0; j < spr.h; j++) for (let i = 0; i < spr.w; i++) d[(spr.h - 1 - j) * spr.w + i] = spr.d[j * spr.w + i]; return { w: spr.w, h: spr.h, d }; }
+  const DCO = darkOf(CO), DSAU = darkOf(XEOM), DCHIN = darkOf(ONG), DCU = darkOf(CU);
+  const DBL = [BONG, DCO, DSAU, DCHIN].map(vflip), DCU_V = vflip(DCU);
+  Object.assign(WHO, { dco: { spr: DCO, name: 'CÔ BA 0 NGƯỜI XEM', col: '#c070ff' }, dsau: { spr: DSAU, name: 'CHÚ SÁU THEO ĐỊNH VỊ', col: '#c070ff' }, dchin: { spr: DCHIN, name: 'ÔNG CHÍN NGỦ SUỐT', col: '#c070ff' } });
+  // lật dọc một vùng của khung hình (dùng để viết chữ lộn ngược của hẻm bên kia)
+  function flipRegion(x, y, w, h) { const B = E.buf, W = 180; x |= 0; y |= 0; for (let j = 0; j < (h >> 1); j++) { const a = (y + j) * W, b = (y + h - 1 - j) * W; for (let i = x; i < x + w; i++) { if (i < 0 || i >= W || y + j < 0 || y + h - 1 - j >= 320) continue; const t = B[a + i]; B[a + i] = B[b + i]; B[b + i] = t; } } }
+  function textUp(str, cx, y, col) { const w = E.textW(str) + 2; E.textC(str, cx, y + 1, col); flipRegion(cx - w / 2 - 1, y, w + 2, 7); }
+  // giờ của từng màn: 21:00 + 15 phút mỗi màn
+  function clockOf(n) { const m = 21 * 60 + (n - 1) * 15; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+  // thông báo kiểu điện thoại: câu drama, chữ to, đủ đọc khi chụp màn hình
+  function noti(str, y, t) {
+    const lines = wrap(str, 128), h = 16 + lines.length * 9, k = Math.min(1, t / 10), yy = y - (1 - k) * 30;
+    E.rect(9, yy + 2, 162, h, '#05040a'); E.rect(8, yy, 162, h, '#f4f2f8'); E.rect(8, yy, 162, 1, '#ffffff');
+    E.rect(13, yy + 4, 18, 18, '#7aff6a'); wifiIcon(15, yy + 8, 4, '#0a3a12', '#0a3a12'); E.text('THÔNG BÁO', 36, yy + 4, '#7a7a8a');
+    lines.forEach((l, i) => E.text(l, 36, yy + 12 + i * 9, '#1a1020'));
+  }
+  const CMTS = ['XÔI BÊN NÀY NGON HƠN', 'CHO XIN PASS WIFI', 'BÊN TAO BÁN 5K', 'CÔ BA ƠI CHỐT 2 HỘP', 'SÓNG BÊN MÀY NGON GHÊ', 'ĐANG XÀI KÉ NÈ'];
+
+  // ---------- 6 kỷ vật: nhặt đủ thì mở kết C ----------
+  const RELICS = [
+    { name: 'ẢNH CƯỚI CỦA BÀ TƯ', note: 'MẶT SAU GHI NGÀY CƯỚI', col: '#ffd0e0' },
+    { name: 'SỔ TIỀN XÔI CỦA CÔ BA', note: 'DÒNG CUỐI: ĐỦ HỌC PHÍ CHO TÈO', col: '#ff6a9a' },
+    { name: 'BẢN ĐỒ HẺM VẼ TAY', note: 'CHỖ CON GÁI CHÚ SÁU TẬP ĐI XE', col: '#40c060' },
+    { name: 'ẢNH CẬU BÉ CẦM ĂNG-TEN', note: 'TREO TRONG CHÒI ÔNG CHÍN', col: '#5a8ae0' },
+    { name: 'GÓI HÀNG CHƯA GIAO', note: 'NGƯỜI NHẬN: BÀ NỘI, HẺM 7', col: '#e8982a' },
+    { name: 'HAI TEM NHÀ BÀ TƯ', note: 'MỘT TEM XUÔI, MỘT TEM NGƯỢC', col: '#ff8ac0' }
+  ];
+
+  // ---------- kịch bản: hai Hẻm 7 va nhau lúc 0 giờ ----------
+  // mỗi dòng: [ai nói, câu, tuỳ chọn]. Tuỳ chọn cảnh: sky, dark, boss, cast, shake, flash, crack, router, twin, green, wifi, bill (1|2), sleep,
+  // clock, title, rule, noti, inv (hẻm ngược gần tới đâu, 0..1), dbl (bản sao treo ngược), lit, away, cable, split, vs, chat (A|B), pdep, hem8,
+  // letter, photo, land, throne, lonely, down, all, chairs, fade, black, blink
+  const HERO4 = ['ba', 'co', 'sau', 'chin'];
+  const ALL = { front: ['ba', 'co', 'sau', 'chin', 'bin', 'bintl'], back: ['cu', 'bong', 'bo', 'khien', 'drone', 'trau'] };
+  const FLOW = [
+    { cut: 'mo', sky: 'calm', cast: HERO4, inv: 0, lines: [
+      ['nar', 'HẺM 7. TỐI THỨ BẢY.', { clock: '20:59:50' }],
+      ['ba', 'KHOA SẮP GỌI RỒI... À KHÔNG, BÀ ĐANG CHỜ XEM PHIM BỘ.', { clock: '20:59:54' }],
+      ['co', '299 NGƯỜI XEM! THÊM MỘT NGƯỜI NỮA LÀ ĐỦ HỌC PHÍ CHO TÈO!', { clock: '20:59:57' }],
+      ['sau', 'CÓ CUỐC! MÀ BẢN ĐỒ LẠI CHỈ ĐƯỜNG SAI RỒI.', { clock: '20:59:59' }],
+      ['nar', '...', { clock: '21:00:00', sky: 'red', dark: 0.85, shake: 1, inv: 0.04 }],
+      ['nar', 'BẦU TRỜI NỨT RA. MỘT HẺM 7 THỨ HAI, LỘN NGƯỢC, TỪ TỪ HIỆN RA TRÊN ĐẦU.', { inv: 0.3, dbl: 1, shake: 1 }],
+      ['nar', 'ĐIỆN THOẠI CẢ HẺM KÊU CÙNG LÚC.', { inv: 0.3, dbl: 1, noti: 'CÓ 1.247 THIẾT BỊ LẠ ĐANG XÀI KÉ WIFI NHÀ BÀ TƯ' }],
+      ['ba', 'ỦA... SAO TRÊN TRỜI CÓ BÀ?', { inv: 0.3, dbl: 1, cu: 1 }],
+      ['sau', 'TRÊN ĐÓ CÓ AI NỢ TIỀN TÔI KHÔNG?', { inv: 0.3, dbl: 1 }],
+      ['vua', 'HAI HẺM 7, MỘT CỤC WIFI. ĐẾN 0 GIỜ, CHỈ MỘT HẺM CÒN SÓNG!', { boss: 1, inv: 0.3, cu: 1 }],
+      ['nar', ' ', { title: 1, boss: 1, inv: 0.3 }],
+      ['bin', 'THEO PHIM THÌ... CON VẼ LUẬT CHO CẢ NHÀ NÈ.', { rule: 1, inv: 0.3 }],
+      ['bin', 'HAI HẺM CHẠM NHAU LÚC 0 GIỜ. HẺM NÀO KHÔNG CÒN SÓNG THÌ BIẾN MẤT.', { rule: 1, inv: 0.3 }],
+      ['ba', 'VẬY THÌ GIỮ SÓNG! ĐỨNG LẠI ĐÓ CHO BÀ!', { boss: 1, inv: 0.3 }],
+      ['nar', 'HỒI 1', { emblem: 1, act: 'ĐỒ RƠI TỪ TRỜI' }]] },
+    { stage: 1, type: 'kill', need: 20, name: 'MÀN 1: DÉP LÀO HẠNG NẶNG', goal: 'HẠ 20 LÍNH RƠI RA TỪ VẾT NỨT', heroes: [0], relic: 0 },
+    { cut: 'c1', sky: 'red', cast: ['ba', 'co'], boss: 1, lines: [
+      ['ba', 'ĐỨA NÀO NÉM DÉP BÀ? À... LÀ BÀ. BÀ Ở TRÊN KIA.', { dbl: 1 }],
+      ['co', 'BÀ TƯ ƠI! KHÁCH CỦA CON ĐANG XẾP HÀNG MÀ BỌ CỨ LAO VÀO!']] },
+    { stage: 2, type: 'protect', time: 3600, name: 'MÀN 2: LIVESTREAM XUYÊN VŨ TRỤ', goal: 'GIỮ HÀNG NGƯỜI MUA XÔI 60 GIÂY', heroes: [1], relic: 1 },
+    { cut: 'c2', sky: 'red', cast: ['co', 'sau', 'bin'], lines: [
+      ['co', 'BÊN ĐÓ KHÔNG CÓ SÓNG THÌ BÌNH LUẬN KIỂU GÌ?', { dbl: 1 }],
+      ['bin', 'HỌ ĐANG XÀI KÉ WIFI MÌNH ĐÓ CÔ.', { dbl: 1 }],
+      ['bin', 'CHÚ SÁU ƠI! CHỞ CON TỚI CHÒI ÔNG CHÍN, Ở ĐÓ CÒN ĐIỆN!'],
+      ['sau', 'ĐƯỜNG HAI HẺM CHỒNG LÊN NHAU RỒI. CỨ ĐI THEO BIỂN XUÔI.']] },
+    { stage: 3, type: 'drive', time: 3600, name: 'MÀN 3: HẺM HAI NGÃ RẼ', goal: 'ĐI THEO BIỂN XUÔI, NÉ CHƯỚNG NGẠI 60 GIÂY', heroes: [2], relic: 2 },
+    { cut: 'h1', sky: 'red', cast: ['ba', 'co', 'sau', 'chin', 'bin'], lines: [
+      ['chin', 'TUÝT! 30 NĂM NAY TÔI CHƯA NGỦ ĐÊM NÀO. CÁI HẺM TRÊN TRỜI KIA TÔI CANH LUÔN.'],
+      ['nar', 'TRÊN BÀN CHÒI CÓ MỘT PHONG BÌ ĐỎ. ÔNG CHÍN NHÉT VỘI VÀO NGĂN KÉO.', { letter: 1 }],
+      ['nar', 'TRÊN TƯỜNG LÀ ẢNH MỘT CẬU BÉ CẦM CÁI ĂNG-TEN ĐỒ CHƠI.', { photo: 1 }],
+      ['ba', 'HẺM 7... TẬP HỢP!', { shake: 1 }],
+      ['nar', 'GIÓ THỔI QUA. KHÔNG AI TỚI.'],
+      ['bong', 'HẺM 7 NGƯỢC... TẬP HỢP!', { dbl: 1 }],
+      ['nar', 'TRÊN TRỜI CŨNG KHÔNG AI TỚI.', { dbl: 1 }],
+      ['bin', 'BÀ ƠI, CÂU ĐÓ PHẢI ĐỂ DÀNH CHO TRẬN CUỐI. PHIM NÀO CŨNG THẾ.'],
+      ['nar', 'BỖNG MỘT CÁI DRONE RƠI XUỐNG SÂN...', { land: 1, shake: 1 }],
+      ['bintl', 'TÔI TỪ NĂM 2046 VỀ. Ở CHỖ TÔI CHỈ CÒN MỘT HẺM 7. KHÔNG AI NHỚ HẺM KIA.', { land: 2, cast: ['ba', 'co', 'sau', 'chin', 'bin', 'bintl'], cu: 1 }],
+      ['bintl', 'NGƯỜI TA CHỈ KỂ RẰNG ĐÊM ĐÓ, MỘT NGƯỜI NGÃ XUỐNG.', { land: 2 }],
+      ['bin', 'THEO PHIM THÌ...', { land: 2 }],
+      ['bintl', '...ĐÚNG, THEO PHIM THÌ.', { land: 2 }]] },
+    { cut: 'h2', sky: 'red', cast: ['ba', 'co', 'sau', 'bintl'], boss: 1, lines: [
+      ['nar', 'HỒI 2', { emblem: 2, act: 'TẬP HỢP' }],
+      ['loa', 'THÔNG BÁO KHẨN. ĐỀ NGHỊ BÀ CON KHÔNG KẾT NỐI VỚI CÁC MẠNG WIFI LẠ TRÊN TRỜI. NHẮC LUÔN: HẠN ĐÓNG CƯỚC LÀ NGÀY 25.'],
+      ['ba', 'HẺM 7... TẬP HỢP!', { shake: 1 }],
+      ['nar', 'LẦN NÀY CẢ ĐỘI LAO TỚI. KÈM MỘT NGƯỜI TỪ TRÊN TRỜI RỚT XUỐNG NHẦM ĐỘI.', { cast: ['ba', 'co', 'sau', 'bintl', 'bong'] }],
+      ['bong', 'ỦA... NHẦM HẺM.', { cast: ['ba', 'co', 'sau', 'bintl', 'bong'] }],
+      ['nar', 'BÀ TƯ BÓNG TỐI NHẢY VỀ TRỜI.', { cast: ['ba', 'co', 'sau', 'bintl'], dbl: 1 }],
+      ['vua', 'TA DỰNG CỘT KÉO SÓNG. SÓNG HẺM NÀY SẼ CHẢY HẾT LÊN TRỜI!'],
+      ['bin', 'MẸO: CHẠM NỬA TRÊN MÀN HÌNH LÀ ĐỔI NGƯỜI NHÉ.']] },
+    { stage: 4, type: 'tower', name: 'MÀN 4: CỘT KÉO SÓNG', goal: 'PHÁ CỘT ĐANG HÚT SÓNG HẺM MÌNH LÊN TRỜI', heroes: [0, 1, 2] },
+    { cut: 'gate', sky: 'red', cast: HERO4, lines: [
+      ['chin', 'TUÝT! CÁI KHIÊN KIA ĐỨNG ĐÚNG CHỖ VẾT NỨT CHẠM ĐẤT.', { cast: ['ba', 'co', 'sau', 'chin', 'khien'] }],
+      ['khien', 'HẺM 7 NGƯỢC MUỐN KẾT NỐI. CHO PHÉP HAY CHẶN?', { noti: 'HẺM 7 NGƯỢC MUỐN KẾT NỐI. CHO PHÉP HAY CHẶN?' }],
+      ['chin', 'TÔI GÁC CỔNG 30 NĂM, TÔI HIỂU CẬU. MÀ TIẾNG TUÝT CỦA TÔI THÌ XUYÊN QUA ĐƯỢC KHIÊN.']] },
+    { stage: 5, type: 'kill', need: 16, gate: 1, name: 'MÀN 5: GÁC CỔNG', goal: 'HẠ 16 LÍNH. TIẾNG TUÝT CỦA ÔNG CHÍN XUYÊN KHIÊN', heroes: [0, 1, 2, 3], relic: 3 },
+    { cut: 'junkin', sky: 'red', cast: ['ba', 'co', 'sau', 'chin', 'khien'], lines: [
+      ['chin', 'CHO TÔI QUA ĐƯỢC KHÔNG?'],
+      ['khien', '...ĐƯỢC. LẦN NÀY THÔI. CHƯA AI HỎI TÔI TỬ TẾ NHƯ THẾ.'],
+      ['sau', 'SÓNG DẪN VỀ BÃI RÁC ĐIỆN TỬ. CHỖ ĐÓ HAI HẺM ĐÃ CHẠM NHAU RỒI.', { cast: HERO4 }]] },
+    { stage: 6, type: 'kill', need: 18, junk: 1, name: 'MÀN 6: BÃI RÁC ĐIỆN TỬ', goal: 'HẠ 18 LÍNH. BẮN RƠI DRONE ÔM GÓI HÀNG', heroes: [0, 1, 2, 3], relic: 4, sky: 'junk' },
+    { cut: 'vs', sky: 'junk', cast: HERO4, lines: [
+      ['ba', 'CÁI NGAI NÀY GIỐNG CÁI NHÀ BÀ GHÊ. MÀ SAO LẠI CÓ HAI CÁI?', { throne: 1 }],
+      ['nar', 'TỪ TRÊN TRỜI, MỘT BÀ CỤ ĐỘI NÓN ĐEN NHẢY XUỐNG.', { shake: 1, cast: ['ba', 'co', 'sau', 'chin', 'bong'] }],
+      ['bong', 'WIFI NHÀ MÀY, HẺM TAO XÀI KÉ MỘT ĐÊM THÔI!', { vs: 1 }],
+      ['ba', 'XÀI KÉ THÌ XIN, AI CHO CƯỚP!', { vs: 1 }],
+      ['sau', 'KHOAN, GIỜ CÓ HAI BÀ TƯ THÌ NẾU BÀ THUA, AI THUA?', { vs: 1 }]] },
+    { stage: 7, type: 'mirror', name: 'MÀN 7: BÀ TƯ ĐẤU BÀ TƯ', goal: 'ĐÁNH BẠI BÀ TƯ BÓNG TỐI, NHÀ VÔ ĐỊCH HẺM NGƯỢC', heroes: [0, 1, 2, 3], sky: 'junk', memes: [[40, 'BÀ TƯ ĐẤU BÀ TƯ. AI MỚI LÀ BÀ TƯ THẬT?']] },
+    { cut: 'h2end', sky: 'junk', cast: ['ba', 'co', 'sau', 'chin', 'bong'], lines: [
+      ['bong', '...BÊN TAO CŨNG CÓ MỘT THẰNG KHOA.', { cu: 1 }],
+      ['bong', 'NÓ CHƯA GỌI ĐƯỢC LẦN NÀO. BÊN TAO MẤT SÓNG MẤY NĂM RỒI.'],
+      ['ba', '...'],
+      ['vua', 'THẤY CHƯA? HAI HẺM, MỘT SÓNG. MỘT BÊN PHẢI TẮT!', { boss: 1, cast: HERO4, sky: 'red', shake: 1, cu: 1 }]] },
+    { cut: 'thua', sky: 'red', cast: HERO4, boss: 1, dark: 0.95, lines: [
+      ['nar', 'HỒI 3', { emblem: 3, act: 'CHIA PHE' }],
+      ['nar', 'HẮN HÚT NỐT VẠCH SÓNG CUỐI CÙNG.', { flash: 1, shake: 1 }],
+      ['loa', 'THÔNG BÁO... THÔNG BÁ...'],
+      ['nar', 'BIỆT ĐỘI NẰM DÀI TRÊN ĐƯỜNG.', { down: 1 }],
+      ['co', 'ĐỔI MẬT KHẨU ĐI! GIỮ HẺM MÌNH TRƯỚC ĐÃ!', { split: 1 }],
+      ['sau', 'ĐÚNG! XÀI KÉ CẢ ĐÊM RỒI CÒN GÌ!', { split: 1 }],
+      ['ba', 'BÊN ĐÓ CŨNG CÓ CON NÍT CHỜ GỌI VỀ NHÀ. CHIA WIFI!', { split: 1 }],
+      ['chin', 'TÔI THEO BÀ TƯ. CHIA!', { split: 1 }],
+      ['nar', 'AI VỀ NHÀ NẤY.', { lonely: 1 }],
+      ['nar', 'CẢ HAI HẺM, NHÀ NÀO CŨNG MỘT NGƯỜI NGỒI VỚI CÁI ĐIỆN THOẠI KHÔNG SÓNG.', { lonely: 1 }],
+      ['bintl', 'Ở CHỖ TÔI, HẺM CÒN LẠI CŨNG Y VẬY. MỖI NHÀ MỘT CÁI MÀN HÌNH. THẮNG MÀ NHƯ THUA.', { lonely: 1 }],
+      ['nar', 'RỒI... TỪNG CÁNH CỬA MỞ RA. Ở CẢ HAI HẺM.', { lonely: 2 }],
+      ['co', 'XÔI CÒN NÓNG. CÃI NHAU SAU, ĂN ĐÃ.', { cast: ['ba', 'co', 'sau', 'chin', 'bintl'], dbl: 1, lit: 1 }],
+      ['sau', 'XE ĐỔ ĐẦY XĂNG RỒI.', { dbl: 1, lit: 1 }],
+      ['ba', 'DÉP ĐỦ HAI CHIẾC RỒI.', { dbl: 1, lit: 1 }],
+      ['chin', 'TÔI CANH HẺM NÀY 30 NĂM. ĐÊM NAY, HẺM CANH TÔI MỘT LẦN.', { dbl: 1, lit: 1, cu: 1 }]] },
+    { stage: 8, type: 'boss', name: 'MÀN 8: VUA MẤT SÓNG', goal: 'ĐÁNH BẠI VUA MẤT SÓNG', heroes: [0, 1, 2, 3], recap: 'BIỆT ĐỘI CHIA PHE, RỒI TÁI HỢP.' },
+    { cut: 'twist', sky: 'red', cast: HERO4, boss: 1, lines: [
+      ['vua', 'CHIÊU CUỐI... XOÁ SỔ CẢ HẺM!', { shake: 1 }],
+      ['chin', 'ĐỂ... TÔI... ĐỠ!', { flash: 1, cu: 1 }],
+      ['nar', 'MỘT NGƯỜI ĐÃ NGÃ XUỐNG.', { black: 1 }],
+      ['bintl', 'KHÔNG... VẪN XẢY RA.', { sleep: 1, cast: ['ba', 'co', 'sau', 'chin', 'bintl'] }],
+      ['chin', '...KHÒ... KHÒ... KHÒ...', { sleep: 1 }],
+      ['sau', 'ỔNG... NGỦ GỤC. LẦN ĐẦU SAU 30 NĂM.', { sleep: 1 }],
+      ['bintl', 'À. Ở TƯƠNG LAI NGƯỜI TA KỂ HƠI QUÁ.', { sleep: 1 }],
+      ['ba', 'BÀ CHO MÀY ĂN DÉP!', { sleep: 1, shake: 1 }],
+      ['nar', 'BỐP! CÁI VỎ SẮT CỦA HẮN NỨT ĐÔI...', { crack: 1, sleep: 1 }],
+      ['ba', 'KHOAN... BÊN TRONG CÓ HAI CỤC PHÁT. CÁI NÀO CŨNG DÁN TEM NHÀ BÀ TƯ!', { twin: 1, sleep: 1 }],
+      ['bong', 'CÁI LỘN NGƯỢC LÀ CỦA TAO. TAO RÚT ĐIỆN NÓ MẤY NĂM TRƯỚC.', { twin: 1, sleep: 1, cast: ['ba', 'co', 'sau', 'chin', 'bong'] }],
+      ['cu', 'ĐỪNG LẠI GẦN! TÔI... TÔI KHÔNG BIẾT TẮT NỮA!', { twin: 1, sleep: 1, shake: 1 }]] },
+    { stage: 9, type: 'dodge', time: 2700, name: 'MÀN 9: MẬT KHẨU', goal: 'KHÔNG BẮN, VÌ BẮN LÀ TRÚNG HẺM BÊN KIA. NÉ ĐỂ TỚI GẦN', heroes: [0], relic: 5, recap: 'VUA MẤT SÓNG LÀ HAI CỤC PHÁT CŨ CỦA HAI BÀ TƯ.', memes: [[40, 'BẮN LÀ TRÚNG HẺM BÊN KIA. CHỈ ĐƯỢC NÉ!']] },
+    { cut: 'pass', sky: 'red', cast: ['ba', 'co', 'sau', 'chin', 'bong'], lines: [
+      ['nar', 'HAI BÀ TƯ CÙNG GÕ MỘT MẬT KHẨU: NGÀY CƯỚI.', { twin: 1, sleep: 1, noti: 'HAI VŨ TRỤ, MỘT MẬT KHẨU' }],
+      ['cu', '...MẬT KHẨU ĐÚNG.', { twin: 1, green: 1, sleep: 1 }],
+      ['cu', 'HAI BÀ ĐỀU BỎ TÔI. NÊN TÔI BẮT HAI HẺM PHẢI GIÀNH TÔI.', { twin: 1, green: 1, sleep: 1 }],
+      ['ba', 'ÔNG NHÀ CHỌN MẬT KHẨU NÀY MÀ.', { twin: 1, green: 1, sleep: 1 }],
+      ['bong', 'ÔNG NHÀ CHỌN MẬT KHẨU NÀY MÀ.', { twin: 1, green: 1, sleep: 1 }],
+      ['cu', 'NHƯNG TÔI KHÔNG LÀM HAI HẺM VA NHAU. TƯỜNG GIỮA HAI VŨ TRỤ LÀM BẰNG SÓNG. HAI HẺM CÙNG MẤT MẠNG MỘT LÚC THÌ TƯỜNG THỦNG.', { twin: 1, green: 1, sleep: 1 }],
+      ['chin', '...Ơ. TỈNH RỒI. HẺM MÌNH MẤT MẠNG... LÀ TẠI TÔI.', { twin: 1, green: 1 }]] },
+    { cut: 'hoadon', sky: 'red', cast: HERO4, lines: [
+      ['nar', 'HỒI 4', { emblem: 4, act: 'HOÁ ĐƠN' }],
+      ['chin', 'MƯỜI NĂM NAY TÔI TRẢ TIỀN MẠNG CHO CẢ HẺM. THÁNG NÀY TÔI LẤY TIỀN ĐÓ MUA VÉ XE ĐI THĂM THẰNG ÚT... RỒI KHÔNG DÁM ĐI.', { twin: 1, green: 1 }],
+      ['sau', '21 GIỜ NHÀ MẠNG CẮT CƯỚC. ĐÚNG LÚC HẺM BÊN KIA CŨNG KHÔNG CÓ SÓNG.', { twin: 1, green: 1 }],
+      ['co', 'VẬY LÀ TƯỜNG THỦNG... VÌ TIỀN MẠNG.', { twin: 1, green: 1 }],
+      ['chin', 'TÔI KHÔNG NHỜ AI BAO GIỜ. LẦN NÀY... CHO TÔI NHỜ.', { twin: 1, green: 1 }],
+      ['nar', 'MỘT TỜ GIẤY BAY TỚI. NÓ ĐANG LỚN DẦN...', { bill: 1, sky: 'bill' }],
+      ['hd', 'KÍNH GỬI QUÝ KHÁCH. QUÝ KHÁCH NỢ 300 NGHÌN, CỘNG PHÍ TRỄ HẠN!', { bill: 1, sky: 'bill', shake: 1, noti: 'TIỀN WIFI THÁNG NÀY 300K. CHIA ĐÔI KHÔNG?' }],
+      ['bong', 'TIỀN WIFI... HẺM TAO GÓP MỘT NỬA.', { bill: 1, sky: 'bill', cast: ['ba', 'co', 'sau', 'chin', 'bong'] }]] },
+    { stage: 10, type: 'bill', name: 'MÀN 10: HOÁ ĐƠN TỬ THẦN', goal: 'GÓP ĐỦ 300 NGHÌN TRƯỚC 0 GIỜ. TIỀN RƠI TỪ CẢ HAI HẺM', heroes: [0, 1, 2, 3], recap: 'ÔNG CHÍN CHƯA ĐÓNG TIỀN MẠNG, NÊN TƯỜNG GIỮA HAI HẺM THỦNG.' },
+    { cut: 'taphop3', sky: 'bill', cast: HERO4, lines: [
+      ['hd', 'CHƯA HẾT ĐÂU. PHÍ TRỄ HẠN... PHÌNH TO!', { bill: 2, shake: 1 }],
+      ['nar', 'TỜ HOÁ ĐƠN ĐÈ BẸP CẢ ĐỘI.', { bill: 2, down: 1, flash: 1 }],
+      ['ba', 'HẺM 7...', { bill: 2, down: 1, cu: 1 }],
+      ['ba', 'TẬP HỢP!!!', { bill: 2, all: 1, dbl: 1, lit: 1, shake: 1, flash: 1 }],
+      ['nar', 'LẦN NÀY, CỬA SỔ CẢ HAI HẺM CÙNG BẬT ĐÈN. CẢ HAI HẺM KÉO TỚI.', { bill: 2, all: 1, dbl: 1, lit: 1 }],
+      ['bong', 'HẺM 7 NGƯỢC CŨNG TỚI ĐÂY!', { bill: 2, all: 1, dbl: 1, lit: 1 }],
+      ['cu', 'TÔI PHÁT SÓNG CHO CẢ HAI HẺM. ĐÁNH ĐI!', { bill: 2, all: 1, dbl: 1, lit: 1 }],
+      ['khien', 'CHO PHÉP TRUY CẬP.', { bill: 2, all: 1, dbl: 1, lit: 1 }],
+      ['bin', 'ĐÂY RỒI! ĐOẠN NÀY CẢ RẠP VỖ TAY!', { bill: 2, all: 1, dbl: 1, lit: 1 }]] },
+    { stage: 11, type: 'final', name: 'MÀN 11: PHÍ TRỄ HẠN', goal: 'HAI HẺM HỢP LỰC, XÉ TỜ PHÍ TRỄ HẠN', heroes: [0, 1, 2, 3], sky: 'bill', dbl: 1, memes: [[40, 'HAI HẺM HỢP LỰC!']] },
+    { choice: 1 }
+  ];
+  // các cái kết và cảnh sau danh đề
+  const END = {
+    A: { cut: 'ketA', sky: 'dawn', cast: HERO4, inv: 0.5, lines: [
+      ['nar', 'TING! CÓ WIFI LẠI RỒI!', { router: 1, wifi: 1, lit: 1 }],
+      ['chin', 'CỤC PHÁT CŨ Ở LẠI CHÒI BẢO VỆ, PHÁT CHO CẢ HAI HẺM. MẬT KHẨU: HAIHEM7.', { router: 1, wifi: 1, lit: 1 }],
+      ['nar', 'TƯỜNG SÓNG DỰNG LẠI. HẺM 7 NGƯỢC TRÔI LÊN CAO, CỬA SỔ BẬT ĐÈN TỪNG NHÀ.', { lit: 1, inv: 0.3, cable: 1 }],
+      ['ba', 'KHOA À? BÀ ĐÂY! BÀ... BÀ ĐANG XEM PHIM BỘ THÔI MÀ.', { lit: 1, inv: 0.3, cable: 1, cu: 1 }],
+      ['bong', 'KHOA À? BÀ ĐÂY. BÊN NÀY CŨNG CÓ SÓNG RỒI.', { lit: 1, inv: 0.3, cable: 1, cast: ['ba', 'co', 'sau', 'chin', 'bong'] }],
+      ['nar', 'MỘT NHÓM CHAT MỚI VỪA ĐƯỢC TẠO.', { chat: 'A', inv: 0.3, lit: 1 }],
+      ['nar', 'KẾT A: HAI HẺM, MỘT MẬT KHẨU.', { lit: 1, inv: 0.3, cable: 1, blink: 1, router: 1 }]] },
+    B: { cut: 'ketB', sky: 'calm', cast: HERO4, inv: 0.6, lines: [
+      ['nar', 'BÀ TƯ ĐỔI MẬT KHẨU. HẺM MÌNH CÓ ĐỦ 4 VẠCH.', { router: 1, wifi: 1, dbl: 1 }],
+      ['nar', 'TRÊN TRỜI, HẺM 7 NGƯỢC TẮT ĐÈN TỪNG NHÀ, RỒI TRÔI VÀO VẾT NỨT.', { away: 1 }],
+      ['nar', 'ĐIỆN THOẠI CẢ HẺM CÙNG KÊU.', { chat: 'B', inv: 0 }],
+      ['co', '...THẮNG RỒI MÀ SAO KHÔNG VUI?', { inv: 0 }],
+      ['nar', 'BÀ TƯ CẦM ĐIỆN THOẠI ĐỦ 4 VẠCH, NHƯNG ĐỨNG NHÌN TRỜI RẤT LÂU.', { inv: 0 }],
+      ['nar', 'BỘP. MỘT CHIẾC DÉP TÍM TỪ TRÊN TRỜI RƠI XUỐNG. CÒN ẤM.', { pdep: 1, inv: 0 }],
+      ['nar', 'KẾT B: ĐỔI MẬT KHẨU. CÓ LẼ BÊN KIA CHƯA BIẾN MẤT HẲN.', { pdep: 2, inv: 0, dark: 0.6 }]] },
+    C: { cut: 'ketC', sky: 'calm', cast: HERO4, inv: 0.25, lines: [
+      ['nar', 'KHUYA. MỘT CÁI DRONE HẠ CÁNH TRƯỚC NHÀ BÀ TƯ.', { land: 1 }],
+      ['drone', 'PING... 999... GIAO HÀNG THÀNH CÔNG.', { land: 3 }],
+      ['ba', 'QUÀ SINH NHẬT... CỦA KHOA. NÓ GỬI TỪ NĂM NGOÁI.', { land: 3 }],
+      ['ut', 'CHÀO CẢ HẺM, EM LÀ THỢ MẠNG. EM TỚI NỐI LẠI CÁP.', { cast: ['ba', 'co', 'sau', 'chin', 'ut'] }],
+      ['nar', 'MÓC KHOÁ CỦA ANH LÀ MỘT CÁI ĂNG-TEN ĐỒ CHƠI.', { photo: 1 }],
+      ['chin', '...ÚT?'],
+      ['ut', 'BA.'],
+      ['nar', 'ĐÊM ĐÓ, ÔNG CHÍN NGỦ NGON LẦN THỨ HAI.', { sleep: 1 }],
+      ['nar', 'KẾT C: NGƯỜI VỀ LÚC KHUYA.', { sleep: 1 }]] },
+    D: { cut: 'ketD', sky: 'red', cast: HERO4, boss: 1, lines: [
+      ['nar', 'CẢ ĐỘI NGÁP DÀI. TRÊN TRỜI, HẺM NGƯỢC CŨNG NGÁP.', { dbl: 1 }],
+      ['ba', 'THÔI... MAI ĐÁNH TIẾP.', { dbl: 1 }],
+      ['nar', 'AI VỀ NHÀ NẤY. VUA MẤT SÓNG ĐỨNG MỘT MÌNH GIỮA HAI HẺM.', { cast: [] }],
+      ['vua', '...ƠI? CÓ AI KHÔNG?', { cast: [] }],
+      ['nar', 'KẾT D: CẢ HẺM ĐI NGỦ SỚM. CHẠM ĐỂ CHƠI TIẾP VỚI 2 VẠCH WIFI TẶNG THÊM.', { cast: [] }]] },
+    H8: { cut: 'hem8', sky: 'calm', cast: [], inv: 0.2, lines: [
+      ['nar', 'KHUYA HƠN NỮA. TRỜI NỨT THÊM MỘT ĐƯỜNG.', { hem8: 1, shake: 1 }],
+      ['nar', 'LẦN NÀY HIỆN RA... HẺM 8.', { hem8: 1 }],
+      ['bin', 'THEO PHIM THÌ... PHẦN SAU CÒN NHIỀU HẺM HƠN.', { hem8: 1, cast: ['bin'] }]] },
+    POST: { cut: 'sau', sky: 'black', cast: [], lines: [
+      ['nar', 'MỘT LÚC SAU...'],
+      ['sau', 'ĐIỆN THOẠI ANH... CÒN 1% PIN.', { cast: ['sau'] }],
+      ['nar', 'Ở ĐÂU ĐÓ, MỘT GIỌNG CƯỜI VANG LÊN: TA LÀ... VUA HẾT PIN!', { shake: 1 }],
+      ['nar', 'HẾT. CẢM ƠN BẠN ĐÃ CHƠI ' + TITLE + '!']] }
+  };
+  const STAGES = FLOW.map((F, i) => F.stage ? i : -1).filter(i => i >= 0);
+  // hẻm ngược gần tới đâu ở mỗi bước của kịch bản (0: chưa có, 1: chạm nhau)
+  const PROG = FLOW.map((F, i) => Math.min(0.97, 0.22 + 0.07 * FLOW.slice(0, i + 1).filter(x => x.stage).length));
+  const STAGE_NO = FLOW.map((F, i) => FLOW.slice(0, i + 1).filter(x => x.stage).length);
+
+  // ---------- giọng nói riêng của từng nhân vật: mỗi người một âm sắc, nói từng tiếng khi chữ hiện ra ----------
+  const VOICE = {
+    ba: { w: 'sq', f: 300, f2: 250, d: 0.07, duty: 0.25 }, co: { w: 'sq', f: 640, f2: 720, d: 0.05, duty: 0.5 },
+    sau: { w: 'saw', f: 210, f2: 180, d: 0.07 }, chin: { w: 'tri', f: 175, f2: 160, d: 0.08 },
+    vua: { w: 'saw', f: 95, f2: 70, d: 0.1, arp: [0, 7], v: 0.16 }, bin: { w: 'sq', f: 950, f2: 1050, d: 0.04, duty: 0.125 },
+    bintl: { w: 'sin', f: 520, f2: 500, d: 0.07, arp: [0, 12], v: 0.12 }, bong: { w: 'saw', f: 150, f2: 110, d: 0.09, arp: [0, -1] },
+    cu: { w: 'sq', f: 440, f2: 440, d: 0.05, arp: [0, 7, 12] }, hd: { w: 'noise', f: 3200, f2: 1600, d: 0.03, v: 0.1 },
+    loa: { w: 'sq', f: 340, f2: 330, d: 0.08, arp: [0, 1], duty: 0.5 }, khien: { w: 'sq', f: 200, f2: 190, d: 0.07, arp: [0, 0, -12] },
+    drone: { w: 'sq', f: 1250, f2: 1100, d: 0.04 }, ut: { w: 'sq', f: 380, f2: 340, d: 0.06, duty: 0.25 },
+    dco: { w: 'sq', f: 480, f2: 520, d: 0.06, duty: 0.25 }, dsau: { w: 'saw', f: 160, f2: 140, d: 0.07 }, dchin: { w: 'tri', f: 130, f2: 120, d: 0.09 },
+    nar: { w: 'tri', f: 260, f2: 250, d: 0.05, v: 0.07 }
+  };
+  const VOICE_SFX = {}; for (const k in VOICE) { const V = VOICE[k]; [1, 1.13, 0.89].forEach((m, i) => { VOICE_SFX['v_' + k + i] = { w: V.w, f: [V.f * m, V.f2 * m], d: V.d, v: V.v || 0.09, duty: V.duty, arp: V.arp, ar: 40 }; }); }
+
+  // ---------- lưu tiến độ (chỉ khi người chơi chơi thật) ----------
+  const SKEY = 'h7_v3';
+  function loadSave() { try { const v = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (v && typeof v === 'object') return Object.assign({ step: 0, relics: [], fails: {}, cleared: false }, v); } catch (e) { } return { step: 0, relics: [], fails: {}, cleared: false }; }
+  function writeSave(v) { try { localStorage.setItem(SKEY, JSON.stringify(v)); } catch (e) { } }
+
+  function wifiIcon(x, y, n, c, off) { for (let i = 0; i < 4; i++) { const h = 2 + i * 2; E.rect(x + i * 4, y + 8 - h, 3, h, i < n ? c : off); } }
+  function wrap(str, maxw) {
+    const words = str.split(' '), lines = []; let cur = '';
+    for (const w of words) { const t = cur ? cur + ' ' + w : w; if (E.textW(t) > maxw && cur) { lines.push(cur); cur = w; } else cur = t; }
+    if (cur) lines.push(cur); return lines;
+  }
+  function lying(spr, x, y) { for (let j = 0; j < spr.h; j++) for (let k = 0; k < spr.w; k++) { const v = spr.d[j * spr.w + k]; if (v) E.rect(x - spr.h + j * 2, y - k * 2, 2, 2, v); } }
+
+  const G = {
+    id: 'hem7', title: 'Hẻm 7 Avenjer: Ngày Mất Sóng', sub: '21 giờ, một Hẻm 7 lộn ngược hiện ra trên trời. 0 giờ, hai hẻm va nhau và chỉ hẻm còn sóng ở lại. Bạn theo team chia wifi hay team đổi mật khẩu?',
+    help: '← → hoặc kéo nửa dưới để chạy<br>Space hoặc chạm nửa trên để đổi anh hùng, qua lời thoại<br>Chạm 2 lần liền để bỏ qua cảnh chuyện<br>11 màn, có lưu tiến độ. Cuối game bạn chọn chia wifi hay đổi mật khẩu. Nhặt đủ 6 kỷ vật để mở cái kết bí mật', unit: 'điểm',
+    overText: 'TẬN THẾ: MẤT WIFI!', winText: 'PHÁ ĐẢO HẺM 7!',
+    song: { seed: 707, bpm: 150, key: 50, mode: 'minor', prog: [0, 5, 3, 4], bars: 8, busy: 0.3, kick2: true },
+    sfx: {
+      bop: { w: 'noise', f: [1800, 300], d: 0.12, v: 0.4 }, dep: { w: 'sq', f: [300, 900], d: 0.12, v: 0.12, duty: 0.25 },
+      xoi: { w: 'tri', f: [700, 400], d: 0.06, v: 0.2 }, bip: { w: 'sq', f: [880], d: 0.05, v: 0.07, duty: 0.5 },
+      tuyt: { w: 'sq', f: [2200, 2600], d: 0.3, v: 0.12, duty: 0.5, arp: [0, 1, 0, 1], ar: 30 }, swap: { w: 'sq', f: [520], d: 0.18, v: 0.16, arp: [0, 7, 12], ar: 20 },
+      boom: { w: 'noise', f: [3000, 200], d: 0.25, v: 0.3 }, hurt: { w: 'sq', f: [700, 90], d: 0.45, v: 0.3, duty: 0.5 },
+      shot404: { w: 'sq', f: [400, 250], d: 0.08, v: 0.06 }, alarm: { w: 'sq', f: [440, 880], d: 0.6, v: 0.2, duty: 0.5, arp: [0, 0, 12, 12], ar: 8 },
+      ult: { w: 'sq', f: [262], d: 0.9, v: 0.25, arp: [0, 4, 7, 12, 16, 19, 24], ar: 18 }, big: { w: 'noise', f: [2500, 50], d: 1.3, v: 0.5, curve: 0.6 },
+      wifi: { w: 'sq', f: [660], d: 0.6, v: 0.22, arp: [0, 5, 7, 12, 17, 19, 24], ar: 14 }, talk: { w: 'sq', f: [600], d: 0.04, v: 0.05, duty: 0.25 },
+      coin: { w: 'sq', f: [988, 1319], d: 0.12, v: 0.15, duty: 0.5 }, stage: { w: 'sq', f: [392], d: 0.7, v: 0.2, arp: [0, 4, 7, 12], ar: 10 },
+      snore: { w: 'noise', f: [300, 120], d: 0.5, v: 0.15 }, relic: { w: 'sq', f: [784], d: 0.5, v: 0.2, arp: [0, 4, 7, 12, 16], ar: 16 },
+      crash: { w: 'noise', f: [1200, 100], d: 0.35, v: 0.35 },
+      hit: { w: 'sin', f: [75, 32], d: 0.9, v: 0.55, curve: 1.1 }, whoosh: { w: 'noise', f: [500, 4000], d: 0.32, v: 0.14, a: 0.12, curve: 0.8 },
+      riser: { w: 'saw', f: [110, 880], d: 1.0, v: 0.08, a: 0.6, curve: 0.3 }
+    },
+    // ---------- khởi động ----------
+    real() { return E.mode === 'play'; },
+    init(E) {
+      const D = E.demo || {};
+      this.save = this.real() ? loadSave() : { step: 0, relics: (D.relics || []).slice(), fails: {}, cleared: false };
+      if (E.mode === 'title') { const sv = loadSave(); this.sub = '21 giờ, một Hẻm 7 lộn ngược hiện ra trên trời. 0 giờ, hai hẻm va nhau và chỉ hẻm còn sóng ở lại. Bạn theo team chia wifi hay team đổi mật khẩu?' + (sv.step > 0 ? ' Bạn đang lưu ở ' + (FLOW[sv.step] && FLOW[sv.step].name ? FLOW[sv.step].name.toLowerCase() : 'giữa game') + ', bấm Chơi để chơi tiếp.' : '') + (sv.relics.length ? ' Đã nhặt ' + sv.relics.length + '/6 kỷ vật.' : ''); }
+      const start = D.start !== undefined ? D.start : (this.real() ? this.save.step || 0 : 0);
+      this.s = { step: start, phase: null, x: 90, h: 0, score: 0, t: 0, queue: [], lastTap: -99, skipped: false };
+      if (this.real() && this.save.cleared && !this.save.step) { this.s.phase = 'menu'; this.s.sel = 0; this.s.t = 0; return; }
+      this.enter(start);
+    },
+    persist() { if (this.real()) writeSave(this.save); },
+    // ---------- chuyển bước ----------
+    playCut(F) {
+      const s = this.s; s.phase = 'cut'; s.cut = F; s.li = 0; s.lt = 0;
+      s.view = { sky: F.sky, inv: F.inv, boss: F.boss || 0, cast: F.cast, dark: F.dark !== undefined ? F.dark : (F.sky === 'red' ? 0.8 : 0) }; this.applyLine();
+    },
+    endCut() { const s = this.s; if (s.queue.length) { const n = s.queue.shift(); if (typeof n === 'function') n(); else this.playCut(n); } else this.enter(s.step + 1); },
+    enter(i) {
+      const s = this.s, F = FLOW[i]; s.step = i; s.t = 0;
+      if (!F) { // phá đảo
+        this.save.step = 0; this.save.cleared = true; this.save.fails = {}; this.persist();
+        E.over(s.score, true); return;
+      }
+      if (F.cut) { this.playCut(F); return; }
+      if (F.choice) { s.phase = 'choice'; s.t = 0; return; }
+      // màn chơi
+      this.save.step = i; this.persist();
+      const fails = this.save.fails[i] || 0, aid = fails >= 2;
+      s.phase = 'intro'; s.st = F; s.unlocked = F.heroes; s.h = F.heroes[0]; s.x = 90; s.aid = aid;
+      Object.assign(s, { swapT: 0, cd: 0, bars: aid ? 6 : 4, maxBars: aid ? 6 : 4, inv: 90, sh: [], eb: [], en: [], boss: null, tower: null, bill: null, mirror: null, fin: null,
+        coins: [], stamps: [], obs: [], kills: 0, money: 0, meter: 0, ult: 0, taunt: null, done: 0, lastHit: '', leak: 0, relic: null, relicSpawned: false, spd: aid ? 0.8 : 1, fork: null, queueN: 3, prog: 0, noti: null, fx: [], cm: [] });
+      E.sfx('stage');
+    },
+    choose(k) {
+      const s = this.s; s.choice = k; this.save.choice = k; this.persist();
+      const all = this.save.relics.length >= 6;
+      s.queue = [END[k]].concat(all ? [END.C, END.H8] : []).concat([END.POST]);
+      s.ending = k + (all ? '+C' : ''); E.events.push('ending:' + s.ending);
+      s.step = FLOW.length - 1; this.endCut();
+    },
+    applyLine() {
+      const s = this.s, L = s.cut.lines[s.li]; if (!L) return; const o = L[2] || {};
+      if (o.sky) s.view.sky = o.sky; if (o.inv !== undefined) s.view.inv = o.inv; if (o.boss) s.view.boss = 1; if (o.cast) s.view.cast = o.cast; if (o.dark !== undefined) s.view.dark = o.dark;
+      if (o.shake) E.shake(4, 25); if (o.flash) E.flash(5); if (o.crack) { E.sfx('big'); E.burst(90, 55, 60, ['#ffee55', '#fff', '#888'], 3, 50); }
+      if (o.wifi) E.sfx('wifi'); if (o.cu || o.title || o.vs || o.split) E.sfx('hit'); if (o.emblem) { E.sfx('whoosh'); E.sfx('hit'); } if (o.rule || o.chat) E.sfx('whoosh'); if (L[0] === 'chin' && L[1].includes('KHÒ')) E.sfx('snore'); if (o.land === 1) E.sfx('crash');
+    },
+    // ---------- cập nhật ----------
+    update(E, inp) {
+      const s = this.s; s.t++;
+      if (E.dead) return;
+      if (s.phase === 'menu') return this.updMenu(inp);
+      if (s.phase === 'cut') {
+        const L = s.cut.lines[s.li], full = L[1].length; s.lt++;
+        const shown = Math.min(full, Math.floor(s.lt * 1.3));
+        if (shown < full && s.lt % 3 === 0 && L[1][shown] !== ' ' && L[1][shown] !== '.') { const vk = VOICE[L[0]] ? L[0] : 'nar'; E.sfx('v_' + vk + ((shown * 7 + s.li) % 3)); }
+        if (inp.ap && E.frame - s.lastTap < 22 && s.lt > 2) { s.skipped = true; s.lastTap = -99; this.endCut(); return; } // chạm 2 lần: bỏ qua cảnh
+        if (inp.ap) s.lastTap = E.frame;
+        const auto = E.mode !== 'play' && s.lt > full / 1.3 + (E.demo && E.demo.fast ? 4 : 50);
+        if ((inp.ap || auto || s.lt > 900) && s.lt > 6) {
+          if (shown < full && !auto) s.lt = full;
+          else { s.li++; s.lt = 0; if (s.li >= s.cut.lines.length) { s.skipped = false; this.endCut(); } else this.applyLine(); }
+        }
+        return;
+      }
+      if (s.phase === 'choice') {
+        let k = null;
+        if (inp.ap && inp.pdown) k = inp.py < 205 ? 'A' : 'B';
+        else if (inp.up) k = 'A'; else if (inp.dp) k = 'B';
+        else if (inp.ap) k = 'A';
+        if (inp.pick) k = inp.pick;
+        if (k && s.t > 30) this.choose(k);
+        return;
+      }
+      if (s.phase === 'lost') {
+        s.lt = (s.lt || 0) + 1; if (s.lt < 40) return;
+        const fails = this.save.fails[s.step] || 0;
+        let act = null;
+        if (inp.pick) act = inp.pick;
+        else if (inp.ap && inp.pdown) act = (inp.py >= 200 && fails >= 3) ? 'rest' : 'retry';
+        else if (inp.dp && fails >= 3) act = 'rest'; else if (inp.ap) act = 'retry';
+        if (act === 'rest') { const st = s.step; s.queue = [() => this.enter(st)]; this.playCut(END.D); E.events.push('ending:D'); }
+        else if (act === 'retry') this.enter(s.step);
+        return;
+      }
+      if (s.phase === 'intro') { if (s.t > 120 || (inp.ap && s.t > 20)) { s.phase = 'play'; s.t = 0; } return; }
+      this.play(E, inp);
+    },
+    updMenu(inp) {
+      const s = this.s, n = STAGES.length + 1;
+      if (inp.up) s.sel = (s.sel + n - 1) % n; if (inp.dp) s.sel = (s.sel + 1) % n;
+      let pick = -1;
+      if (inp.ap && inp.pdown && s.t > 10) { const r = Math.floor((inp.py - 44) / 21); if (r >= 0 && r < n) pick = r; }
+      else if (inp.ap && s.t > 10) pick = s.sel;
+      if (pick >= 0) { s.phase = null; if (pick === 0) this.enter(0); else this.enter(STAGES[pick - 1]); }
+    },
+    hero() { return HEROES[this.s.h]; },
+    swap(to) {
+      const s = this.s, U = s.unlocked; if (U.length < 2) return;
+      s.h = to === undefined ? U[(U.indexOf(s.h) + 1) % U.length] : to; s.swapT = 50; s.cd = 4;
+      E.sfx('swap'); E.burst(s.x, GY - 16, 16, [HEROES[s.h].col, '#fff', '#ffd23f'], 2, 20);
+    },
+    fire() {
+      const s = this.s, x = s.x, y = GY - 34;
+      if (s.h === 0) { s.sh.push({ k: 'dep', x, y, vx: 0, vy: -4.6, dmg: 7, r: 0 }); E.sfx('dep'); }
+      if (s.h === 1) { for (const vx of [-0.9, 0, 0.9]) s.sh.push({ k: 'xoi', x, y, vx, vy: -4.2, dmg: 1.2 }); E.sfx('xoi'); }
+      if (s.h === 2) { s.sh.push({ k: 'bip', x: x + (s.t % 12 < 6 ? -4 : 4), y: y + 8, vx: 0, vy: -6.5, dmg: 1 }); if (s.t % 18 < 6) E.sfx('bip'); }
+      if (s.h === 3) { s.sh.push({ k: 'tuyt', x, y, vx: 0, vy: -3.2, dmg: 4, w: 10, hitset: [] }); E.sfx('tuyt'); }
+    },
+    stageWin() { const s = this.s; if (s.done) return; s.done = s.t; s.score += 500 + s.bars * 100; E.sfx('wifi'); E.pop('QUA MÀN! +' + (500 + s.bars * 100), 90, 150, '#ffd23f', 2); s.eb = []; s.stamps = []; s.obs = []; delete this.save.fails[s.step]; this.persist(); E.events.push('win:' + s.st.stage); },
+    hurt(H) {
+      const s = this, S = this.s, hy = GY - 16;
+      S.bars--; S.inv = 110; E.sfx('hurt'); E.shake(5, 20); E.flash(3); E.burst(S.x, hy, 24, ['#40e0ff', '#fff', H.col], 3);
+      E.pop(S.bars > 0 ? 'MẤT 1 VẠCH!' : 'MẤT SÓNG!', S.x, hy - 30, '#ff6a6a');
+      if (S.bars <= 0) {
+        E.sfx('big');
+        if (this.real() || (E.demo && E.demo.internal)) { this.save.fails[S.step] = (this.save.fails[S.step] || 0) + 1; this.persist(); S.phase = 'lost'; S.lt = 0; E.events.push('lost:' + S.st.stage); }
+        else E.over(S.score);
+      }
+    },
+    // vùng trúng đòn của mục tiêu lớn đang có trên màn
+    target() {
+      const s = this.s, B = s.boss, T = s.tower, M = s.mirror, F = s.fin;
+      if (B && B.y > 0) return { o: B, x0: B.x + 8, x1: B.x + 52, y0: B.y + 2, y1: B.y + 64 };
+      if (T && T.y > -20) return { o: T, x0: T.x - 16, x1: T.x + 16, y0: T.y, y1: T.y + 70 };
+      if (M && M.y > -10) return { o: M, x0: M.x - 18, x1: M.x + 18, y0: M.y, y1: M.y + 54 };
+      if (F && F.y > -10) return { o: F, x0: F.x - 50, x1: F.x + 50, y0: F.y, y1: F.y + 64 };
+      return null;
+    },
+    play(E, inp) {
+      const s = this.s, R = E.R, H = this.hero(), F = s.st, ty = F.type, k = s.spd;
+      if (s.done) { s.en = []; if (s.t - s.done > 120) this.enter(s.step + 1); return; }
+      // ---- sinh quái theo màn ----
+      if (ty === 'kill' && !F.gate && !F.junk) {
+        if (s.t % 60 === 20) { const x0 = R.range(30, 150); for (let i = 0; i < 3; i++) spawn(s, 'bo', x0, -10 - i * 16, { ph: i * 0.7, amp: R.range(20, 45), sp: 0.8 + Math.min(0.5, s.t / 3000) }); }
+        if (s.t > 300 && s.t % 450 === 300) spawn(s, 'drone', R.range(40, 140), -20, { ty: R.range(55, 85), ph: R.range(0, 6) });
+      }
+      if (ty === 'kill' && F.gate) {
+        if (s.t % 75 === 20) { const x0 = R.range(30, 150); for (let i = 0; i < 3; i++) spawn(s, 'bo', x0, -10 - i * 16, { ph: i * 0.7, amp: R.range(20, 40), sp: 0.9 }); }
+        if (s.t % 210 === 100) spawn(s, 'khien', R.range(35, 145), -22);
+        if (s.t === 500) E.pop('ÔNG CHÍN: OÁP...', 90, 200, '#5a8ae0');
+      }
+      if (ty === 'kill' && F.junk) {
+        if (s.t % 70 === 20) { const x0 = R.range(30, 150); for (let i = 0; i < 3; i++) spawn(s, 'bo', x0, -10 - i * 16, { ph: i * 0.7, amp: R.range(20, 40), sp: 1.0 }); }
+        if (s.t % 260 === 120) spawn(s, 'drone', R.range(40, 140), -20, { ty: R.range(55, 90), ph: R.range(0, 6) });
+        if (s.t % 600 === 450) spawn(s, 'trau', R.range(40, 140), -24);
+        if (s.t === 360) { spawn(s, 'drone', 90, -20, { ty: 70, ph: 0, gift: 1, hp: 6 }); E.pop('DRONE ÔM GÓI HÀNG!', 90, 130, '#e8982a'); }
+      }
+      if (ty === 'protect') {
+        if (s.t % 50 === 10) { const x0 = R.range(30, 150); for (let i = 0; i < 3; i++) spawn(s, 'bo', x0, -10 - i * 16, { ph: i * 0.7, amp: R.range(20, 45), sp: 0.95 + Math.min(0.4, s.t / 4000) }); }
+        if (s.t % 300 === 0 && s.queueN < 12) s.queueN++;
+      }
+      if (ty === 'drive') this.drive(R);
+      if (ty === 'tower') {
+        if (s.t % 80 === 20 && !s.tower) { const x0 = R.range(30, 150); for (let i = 0; i < 3; i++) spawn(s, 'bo', x0, -10 - i * 16, { ph: i * 0.7, amp: R.range(20, 45), sp: 1.0 }); }
+        if (s.t % 420 === 200) spawn(s, 'khien', R.range(40, 140), -22);
+        if (s.t % 520 === 380) spawn(s, 'drone', R.range(40, 140), -20, { ty: R.range(55, 85), ph: R.range(0, 6) });
+        if (s.t === 360) { s.tower = { x: 90, y: -70, hp: 110, max: 110, t: 0, hit: 0 }; E.sfx('alarm'); E.pop('CỘT KÉO SÓNG!', 90, 120, '#ff4a4a', 2); }
+      }
+      if (ty === 'mirror' && s.t === 30) { s.mirror = { x: 90, y: -60, hp: 200, max: 200, t: 0, hit: 0 }; E.sfx('alarm'); E.pop('BÀ TƯ BÓNG TỐI!', 90, 120, '#a040ff', 2); }
+      if (ty === 'boss' && s.t === 30) { s.boss = { x: 60, y: -80, hp: 300, max: 300, t: 0, hit: 0, atk: 0 }; E.sfx('alarm'); E.pop('VUA MẤT SÓNG!', 90, 120, '#ff4a4a', 2); }
+      if (ty === 'dodge') {
+        if (s.t % 46 === 0) { const x0 = R.range(15, 165); spawn(s, 'bo', x0, -10, { ph: R.range(0, 6), amp: R.range(10, 30), sp: 1.3 }); }
+        if (s.t % 420 === 210) spawn(s, 'khien', R.range(30, 150), -22);
+      }
+      if (ty === 'bill') {
+        if (!s.bill) s.bill = { x: 90, y: -40, t: 0 };
+        if (s.t % 26 === 0) s.coins.push({ x: R.range(15, 165), y: -8, v: R.chance(0.12) ? 50 : 10 });
+        if (s.t % 55 === 30 && s.bill.y > 10) s.stamps.push({ x: s.bill.x + R.range(-25, 25), y: s.bill.y + 30, vx: R.range(-0.6, 0.6), vy: 1.8 + Math.min(1, s.t / 1500) });
+      }
+      if (ty === 'final') {
+        if (s.t === 30) { s.fin = { x: 90, y: -70, hp: 360, max: 360, t: 0, hit: 0 }; E.sfx('alarm'); E.pop('PHÍ TRỄ HẠN!', 90, 120, '#ff3030', 2); }
+        if (s.t % 120 === 60) { const x0 = R.range(30, 150); for (let i = 0; i < 2; i++) spawn(s, 'bo', x0, -10 - i * 16, { ph: i, amp: 25, sp: 1.0 }); }
+      }
+      // ---- câu meme, dép bay từ hẻm ngược, bình luận xuyên vũ trụ ----
+      if (F.memes) for (const m of F.memes) if (s.t === m[0]) s.noti = { s: m[1], t: 0 };
+      if (s.noti && ++s.noti.t > 200) s.noti = null;
+      if (F.stage === 1 && s.t === 280) s.fx.push({ k: 'pdep', x: s.x, y: (this.crackY || 40) + 4, vy: 2.4 });
+      if (ty === 'protect' && s.t % 170 === 60) s.cm.push({ s: R.pick(CMTS), x: 182, y: R.range(36, 96) });
+      if (ty === 'bill' && s.t % 40 === 20) s.coins.push({ x: R.range(15, 165), y: (this.crackY || 30), v: 10, inv: 1 });
+      for (const c of s.cm) c.x -= 0.9; s.cm = s.cm.filter(c => c.x > -120);
+      for (const q of s.fx) { q.y += q.vy; if (q.k === 'pdep' && q.y > GY - 30) { q.dead = 1; E.sfx('bop'); E.shake(3, 10); E.pop('BỐP!', q.x, GY - 50, '#c070ff', 2); s.noti = { s: 'BÀ TƯ VỪA BỊ CHÍNH MÌNH NÉM DÉP', t: 0 }; } }
+      s.fx = s.fx.filter(q => !q.dead);
+      // ---- kỷ vật ----
+      if (F.relic !== undefined && !this.save.relics.includes(F.relic) && !s.relicSpawned && !(F.junk) && s.t === (ty === 'dodge' ? 900 : (ty === 'drive' ? 1000 : 200))) {
+        s.relicSpawned = true; s.relic = { x: R.range(40, 140), y: -10, i: F.relic, t: 0 }; E.pop('BIN: KỶ VẬT KÌA!', 90, 140, '#ffd23f');
+      }
+      if (s.relic) {
+        const r = s.relic; r.t++; r.y += 0.9; const rx = r.x + Math.sin(r.t / 30) * 18;
+        if (Math.abs(rx - s.x) < 14 && r.y > GY - 40 && r.y < GY + 2) {
+          this.save.relics.push(r.i); this.persist(); s.relic = null; s.score += 200; E.sfx('relic'); E.events.push('relic:' + r.i);
+          E.pop('KỶ VẬT ' + this.save.relics.length + '/6', 90, 120, '#ffd23f', 2); E.pop(RELICS[r.i].name, 90, 138, RELICS[r.i].col);
+        } else if (r.y > GY + 8) { s.relic = null; E.pop('LỠ MẤT KỶ VẬT', 90, 200, '#8a8a9a'); }
+      }
+      // ---- người chơi ----
+      if (inp.pdown && inp.py >= 200) s.x += Math.max(-H.sp, Math.min(H.sp, (inp.px - s.x) * 0.3));
+      else if (!inp.pdown) { if (inp.l) s.x -= H.sp; else if (inp.r) s.x += H.sp; }
+      s.x = Math.max(12, Math.min(168, s.x));
+      if (inp.ap && (!inp.pdown || inp.py < 200)) this.swap();
+      if (inp.swapTo !== undefined && inp.swapTo !== s.h && s.unlocked.includes(inp.swapTo)) this.swap(inp.swapTo);
+      if (ty !== 'dodge' && --s.cd <= 0) { s.cd = H.cd; this.fire(); }
+      if (s.swapT > 0) s.swapT--; if (s.inv > 0) s.inv--;
+      // đồng minh ở trận cuối: cục phát cũ bắn sóng, bà Tư bóng tối ném dép lên
+      if (ty === 'final' && s.fin && s.fin.y > 0) {
+        if (s.t % 45 === 0) s.sh.push({ k: 'wave', x: 22, y: GY - 40, vx: (s.fin.x - 22) / 90, vy: -2.6, dmg: 3 });
+        if (s.t % 80 === 40) s.sh.push({ k: 'dep', x: 160, y: GY - 40, vx: (s.fin.x - 160) / 60, vy: -3.6, dmg: 6, r: 0, ally: 1 });
+      }
+      // ---- đạn ta ----
+      const B = s.boss, T = s.tower, M = s.mirror, Fi = s.fin;
+      for (const b of s.sh) {
+        if (b.k === 'dep') { b.r++; b.y += b.vy; b.x += b.vx; if (b.back) b.vy += 0.25; }
+        else if (b.k === 'tuyt') { b.y += b.vy; b.w = Math.min(34, b.w + 0.6); }
+        else { b.x += b.vx; b.y += b.vy; }
+        const near = (ex, ey, rw, rh) => Math.abs(b.x - ex) < rw + (b.w || 3) && Math.abs(b.y - ey) < rh;
+        for (const e of s.en) {
+          if (e.hp <= 0 || b.gone) continue;
+          if (b.k === 'tuyt' ? (!b.hitset.includes(e) && near(e.x, e.y, e.rw, e.rh + 1)) : (!b.back && near(e.x, e.y, e.rw, e.rh))) {
+            if (e.k === 'khien' && e.guard && b.k !== 'tuyt') {
+              if (b.k === 'dep') { b.back = true; b.vy = -1; } else b.gone = true; e.fl = 2;
+              if (!e.blk || e.t - e.blk > 30) { e.blk = e.t; E.pop('CHẶN!', e.x, e.y - 22, '#e8982a'); E.sfx('bop'); } continue; }
+            e.hp -= b.dmg; e.fl = 3; s.meter += 2;
+            if (b.k === 'xoi') { e.slow = 90; b.gone = true; } else if (b.k === 'tuyt') b.hitset.push(e);
+            else if (b.k === 'dep') { b.back = true; b.vy = -1; E.sfx('bop'); E.pop('BỐP!', e.x, e.y - 8, '#ffee55'); } else b.gone = true;
+            if (e.hp <= 0) {
+              const D = mk()[e.k]; s.score += D.pts; s.kills++; E.sfx(e.k === 'trau' ? 'big' : 'boom'); E.burst(e.x, e.y, e.k === 'bo' ? 12 : 26, D.col, 2.2); if (e.k === 'trau') E.shake(4, 15);
+              if (e.gift && !this.save.relics.includes(4) && !s.relic) { s.relic = { x: e.x, y: e.y, i: 4, t: 0 }; E.pop('GÓI HÀNG RƠI!', e.x, e.y - 12, '#e8982a'); }
+            }
+          }
+        }
+        if (b.k === 'tuyt') for (const q of s.eb) if (Math.abs(q.x - b.x) < b.w && Math.abs(q.y - b.y) < 8) q.gone = true;
+        if (!b.gone && !b.back) for (const q of s.stamps) if (!q.gone && Math.abs(q.x - b.x) < 9 + (b.w || 0) && Math.abs(q.y - b.y) < 8) { q.gone = true; if (b.k !== 'tuyt') b.gone = true; s.score += 5; E.burst(q.x, q.y, 8, ['#ff4a4a', '#fff'], 1.5); E.sfx('boom'); }
+        const tgt = this.target();
+        if (tgt && !b.gone && !b.back && b.x > tgt.x0 && b.x < tgt.x1 && b.y < tgt.y1 && b.y > tgt.y0) {
+          const O = tgt.o; O.hp -= b.dmg; O.hit = b.k === 'dep' ? 12 : 3; if (!b.ally) s.lastHit = b.k; s.score += Math.round(b.dmg * 2); s.meter += b.dmg * (ty === 'final' ? 1.6 : 1);
+          if (b.k === 'dep') { b.back = true; b.vy = -1; E.sfx('bop'); E.shake(2, 6); E.pop('BỐP!', b.x, b.y - 10, '#ffee55', 2); }
+          else { b.gone = true; if (s.t % 4 === 0) E.burst(b.x, b.y, 2, ['#fff', H.col], 1, 8); }
+          if (O.hp <= 0) {
+            if (O === T) { s.tower = null; E.sfx('big'); E.shake(5, 40); E.burst(T.x, T.y + 30, 80, ['#ffee55', '#ff4a4a', '#fff'], 3.5, 50); this.stageWin(); }
+            if (O === M) { s.mirror = null; E.sfx('big'); E.shake(5, 40); E.burst(M.x, M.y + 25, 80, ['#a040ff', '#ff3030', '#fff'], 3.5, 50); this.stageWin(); }
+            if (O === Fi) { s.fin = null; E.sfx('big'); E.shake(6, 50); E.flash(6); E.burst(Fi.x, Fi.y + 30, 120, ['#fff', '#ff3030', '#f4f0e0', '#ffd23f'], 4.5, 70); this.stageWin(); }
+            if (O === B) { E.sfx('big'); E.shake(6, 50); E.flash(6); s.done = s.t; s.score += 1000; s.eb = []; s.en = []; E.events.push('win:8'); } // kết bằng cảnh chuyện (cú lật)
+          }
+        }
+      }
+      s.sh = s.sh.filter(b => !b.gone && b.y > -20 && b.y < GY && b.x > -20 && b.x < 200);
+      // ---- quái bay ----
+      for (const e of s.en) {
+        e.t++; const sl = (e.slow > 0 ? 0.45 : 1) * k; if (e.slow > 0) e.slow--;
+        if (e.k === 'bo') { e.y += sl * (e.sp || 0.9); e.ph += 0.05 * sl; e.x = e.x0 + Math.sin(e.ph) * e.amp; e.dir = Math.cos(e.ph) * e.amp >= 0 ? 1 : -1; }
+        else if (e.k === 'khien') { e.y += sl * 0.42; e.x = e.x0 + Math.sin(e.t / 40) * 6; e.guard = (e.t % 170) < 115; }
+        else if (e.k === 'drone') {
+          const life = e.gift ? 1200 : 700;
+          if (e.t < life) { e.y += (e.ty - e.y) * 0.03; e.x = e.x0 + Math.sin(e.t / 60 + e.ph) * 40; } else e.y -= 1.2;
+          if (e.t > 60 && e.t < life && e.t % 85 === 40) { const a = Math.atan2(GY - 16 - e.y, s.x - e.x); s.eb.push({ k: 'ping', x: e.x, y: e.y + 10, vx: Math.cos(a) * 1.9, vy: Math.sin(a) * 1.9 }); E.sfx('bip'); }
+          if (e.y < -40) e.hp = 0;
+        } else if (e.k === 'trau') {
+          if (!e.run) { e.y += (44 - e.y) * 0.04; e.x += Math.max(-0.6, Math.min(0.6, s.x - e.x)) * sl; if (e.t > 130) { e.run = 1; E.sfx('alarm'); } }
+          else { e.y += 3.0 * sl; if (e.t % 4 === 0) E.burst(e.x, e.y - 14, 2, ['#8a8a8a', '#cfcfcf'], 1, 14); }
+        }
+        if (e.y > GY - 6 && e.hp > 0) { e.hp = 0; if (ty !== 'dodge') { s.leak = (s.leak || 0) + (e.k === 'trau' ? 2 : 1); E.pop(e.k === 'trau' ? 'HÚC SẬP MẠNG!' : (ty === 'protect' ? 'GIÀNH XÔI!' : 'LAG!'), e.x, GY - 20, '#ff6a6a'); if (e.k === 'trau') E.shake(4, 15); } }
+      }
+      if (ty === 'kill' && s.kills >= F.need && !s.relic) this.stageWin();
+      if ((ty === 'protect' || ty === 'drive' || ty === 'dodge') && s.t >= F.time) this.stageWin();
+      // ---- cột ăng-ten (màn 4) ----
+      if (T) {
+        T.t++; T.y += (40 - T.y) * 0.03; T.x = 90 + Math.sin(T.t / 90) * 45; if (T.hit > 0) T.hit--;
+        if (T.y > 20) {
+          if (T.t % 80 === 0) { for (const vx of [-0.8, 0, 0.8]) s.eb.push({ x: T.x, y: T.y + 60, vx, vy: 1.8 }); E.sfx('shot404'); }
+          if (T.t % 160 === 80) { if ((T.t / 160 | 0) % 3 === 2) spawn(s, 'khien', T.x, T.y + 40); else for (let i = 0; i < 2; i++) spawn(s, 'bo', T.x, T.y + 40, { x0: T.x + (i ? 25 : -25), ph: i, amp: 15, sp: 1.1 }); }
+        }
+      }
+      // ---- bà Tư bóng tối (màn 7) ----
+      if (M) {
+        M.t++; M.y += (36 - M.y) * 0.03; M.x = 90 + Math.sin(M.t / 70) * 55; if (M.hit > 0) M.hit--;
+        const rage = M.hp < M.max * 0.5;
+        if (M.y > 10) {
+          if (M.t % (rage ? 55 : 75) === 0) { const a = Math.atan2(GY - 16 - (M.y + 40), s.x - M.x); const n = rage ? [-0.25, 0, 0.25] : [0]; for (const da of n) s.eb.push({ k: 'dep2', x: M.x, y: M.y + 40, vx: Math.cos(a + da) * 1.9, vy: Math.sin(a + da) * 1.9 }); E.sfx('dep'); }
+          if (M.t % 220 === 110) for (let i = 0; i < 3; i++) spawn(s, 'bo', M.x, M.y + 40, { x0: M.x + (i - 1) * 28, ph: i, amp: 16, sp: 1.2 });
+          if (M.t % 200 === 10) s.taunt = { s: R.pick(['ĐỨNG LẠI CHO TAO!', 'BÊN TAO KHÔNG CÓ MẠNG!', 'GỌI AI? AI NGHE?', 'TAO LÀ MÀY ĐẤY!']), l: 80 };
+          if (rage && !M.raged) { M.raged = true; E.pop('NỔI ĐIÊN!', 90, 110, '#a040ff', 2); E.sfx('alarm'); }
+        }
+      }
+      // ---- trùm (màn 8) ----
+      if (B && !s.done) {
+        B.t++; B.y += (22 - B.y) * 0.03; B.x = 60 + Math.sin(B.t / 80) * 48; if (B.hit > 0) B.hit--; if (B.atk > 0) B.atk--;
+        const cx = B.x + 30, cy = B.y + VUA_M.core, rage = B.hp < B.max * 0.5;
+        if (B.y > 10) {
+          if (B.t % (rage ? 55 : 75) === 0) { B.atk = 24; for (let i = -2; i <= 2; i++) s.eb.push({ x: cx, y: cy, vx: i * 0.6, vy: 1.9 }); E.sfx('shot404'); }
+          if (B.t % 100 === 50) { const a = Math.atan2(GY - 16 - cy, s.x - cx); for (const da of [-0.1, 0.1]) s.eb.push({ x: cx, y: cy, vx: Math.cos(a + da) * 2.4, vy: Math.sin(a + da) * 2.4 }); }
+          if (B.t % 240 === 120) { B.atk = 30; const c = (B.t / 240 | 0) % 4;
+            if (c === 0) for (let i = 0; i < 3; i++) spawn(s, 'bo', cx, cy, { x0: cx + (i - 1) * 30, ph: i, amp: 18, sp: 1.3 });
+            else if (c === 1) for (const dx of [-50, 50]) spawn(s, 'drone', cx + dx, cy, { ty: R.range(70, 95), ph: R.range(0, 6), x0: Math.max(45, Math.min(135, cx + dx)) });
+            else if (c === 2) spawn(s, 'khien', Math.max(30, Math.min(150, cx)), cy + 10);
+            else spawn(s, 'trau', Math.max(30, Math.min(150, cx)), cy + 10); }
+          if (rage && B.t % 170 === 30) { for (let i = 0; i < 9; i++) { const a = 0.35 + i / 8 * 2.44; s.eb.push({ x: cx, y: cy, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 1.4 }); } E.sfx('shot404'); }
+          if (B.t % 200 === 10) s.taunt = { s: R.pick(TAUNT), l: 80 };
+          if (rage && !B.raged) { B.raged = true; E.pop('NỔI ĐIÊN!', 90, 110, '#ff4a4a', 2); E.sfx('alarm'); s.taunt = { s: 'TẮT WIFI CẢ HẺM!', l: 90 }; }
+        }
+      }
+      // ---- phí trễ hạn (màn 11) ----
+      if (Fi) {
+        Fi.t++; Fi.y += (24 - Fi.y) * 0.03; Fi.x = 90 + Math.sin(Fi.t / 90) * 30; if (Fi.hit > 0) Fi.hit--;
+        const rage = Fi.hp < Fi.max * 0.5;
+        if (Fi.y > 10) {
+          if (Fi.t % (rage ? 45 : 60) === 0) s.stamps.push({ x: Fi.x + R.range(-40, 40), y: Fi.y + 60, vx: R.range(-0.6, 0.6), vy: 1.9 });
+          if (Fi.t % 140 === 70) { for (let i = -2; i <= 2; i++) s.eb.push({ x: Fi.x, y: Fi.y + 60, vx: i * 0.55, vy: 1.8 }); E.sfx('shot404'); }
+          if (Fi.t % 220 === 10) s.taunt = { s: R.pick(['KÍNH GỬI QUÝ KHÁCH!', 'PHẠT THÊM 10K!', 'QUÁ HẠN RỒI NHÉ!', 'VUI LÒNG CHỜ...']), l: 80 };
+        }
+      }
+      if (s.taunt && --s.taunt.l <= 0) s.taunt = null;
+      // ---- hợp lực ----
+      s.meter = Math.min(s.meter, 220);
+      const big = (B && B.y > 10) ? B : (Fi && Fi.y > 10 ? Fi : null);
+      if ((ty === 'boss' || ty === 'final') && s.meter >= 220 && !s.ult && big && !s.done) { s.ult = 1; s.meter = 0; E.sfx('ult'); E.pop(ty === 'final' ? 'HAI HẺM HỢP LỰC!' : 'HẺM 7 HỢP LỰC!', 90, 150, '#ffd23f', 2); }
+      if (s.ult) { s.ult++; if (s.ult === 50) { E.sfx('big'); E.flash(5); E.shake(6, 40); s.eb = []; s.stamps = []; for (const e of s.en) e.hp = 0; const O = s.boss || s.fin; if (O) { O.hp -= 50; O.hit = 20; s.score += 100; if (O.hp <= 0 && !s.done) { if (O === s.boss) { s.done = s.t; s.score += 1000; E.events.push('win:8'); } else { s.fin = null; this.stageWin(); } } } } if (s.ult > 100) s.ult = 0; }
+      // ---- hoá đơn (màn 10) ----
+      const Bi = s.bill;
+      if (Bi) {
+        Bi.t++; Bi.y += (30 - Bi.y) * 0.03; Bi.x = 90 + Math.sin(Bi.t / 70) * 50;
+        for (const c of s.coins) { c.y += 1.6; if (!c.got && Math.abs(c.x - s.x) < 13 && c.y > GY - 40 && c.y < GY) { c.got = true; s.money += c.v; s.score += c.v; E.sfx('coin'); E.pop('+' + c.v + 'K', c.x, c.y - 10, '#7aff9a'); } }
+        s.coins = s.coins.filter(c => !c.got && c.y < GY + 6);
+        if (s.money >= 300) { s.money = 300; this.stageWin(); }
+      }
+      for (const q of s.stamps) { q.x += q.vx * k; q.y += q.vy * k; }
+      // ---- trúng đòn ----
+      for (const q of s.eb) { q.x += q.vx * k; q.y += q.vy * k; }
+      if (s.inv === 0 && !s.done) {
+        let hit = false; const hy = GY - 16;
+        for (const q of s.eb) if (!q.gone && Math.abs(q.x - s.x) < (q.k === 'dep2' ? 11 : 8) && Math.abs(q.y - hy) < 12) { hit = true; q.gone = true; }
+        for (const q of s.stamps) if (!q.gone && Math.abs(q.x - s.x) < 11 && Math.abs(q.y - hy) < 12) { hit = true; q.gone = true; }
+        for (const e of s.en) if (e.hp > 0 && Math.abs(e.x - s.x) < 5 + e.rw && Math.abs(e.y - hy) < 6 + e.rh) { hit = true; e.hp = 0; }
+        for (const o of s.obs) if (!o.gone && Math.abs(o.x - s.x) < o.w / 2 + 6 && Math.abs(o.y - hy) < o.h / 2 + 8) { hit = true; o.gone = true; E.sfx('crash'); }
+        if (s.leak >= 3) { hit = true; s.leak = 0; }
+        if (hit) this.hurt(H);
+      }
+      s.eb = s.eb.filter(q => !q.gone && q.y < GY + 4 && q.y > -20 && q.x > -10 && q.x < 190);
+      s.stamps = s.stamps.filter(q => !q.gone && q.y < GY + 4);
+      s.en = s.en.filter(e => e.hp > 0 && e.y < 340);
+      s.obs = s.obs.filter(o => !o.gone && o.y < GY + 30);
+    },
+    // màn chạy xe: chướng ngại rơi xuống, biển báo rẽ, rồi bức tường chặn nửa sai
+    drive(R) {
+      const s = this.s, k = s.spd, v = 2.3 * k;
+      if (s.t % 48 === 10 && (!s.fork || s.fork.t > 150)) { const kinds = ['thung', 'oga', 'rao']; const kk = R.pick(kinds); s.obs.push({ x: R.range(20, 160), y: -12, w: kk === 'rao' ? 30 : 14, h: kk === 'oga' ? 8 : 14, k: kk }); }
+      if (s.t % 330 === 200) spawn(s, 'drone', R.range(40, 140), -20, { ty: R.range(50, 80), ph: R.range(0, 6) });
+      if (s.t % 600 === 300) { if (s.t === 300) s.noti = { s: 'ÉT Ô ÉT! HẺM CÓ HAI NGÃ RẼ!', t: 0 }; s.fork = { side: R.chance(0.5) ? -1 : 1, t: 0 }; E.sfx('alarm'); }
+      if (s.fork) { s.fork.t++; if (s.fork.t === 120) { const side = s.fork.side; s.obs.push({ x: side < 0 ? 135 : 45, y: -16, w: 92, h: 18, k: 'wall' }); } if (s.fork.t > 260) s.fork = null; }
+      for (const o of s.obs) o.y += v;
+      for (const o of s.obs) if (!o.passed && o.y > GY - 16 + 14) { o.passed = true; s.score += 5; }
+    },
+    // ---------- vẽ ----------
+    // Hẻm 7 Ngược: treo lộn ngược trên trời, màu tím, to dần khi hai hẻm xích lại
+    invAlley(p, f, dbl, lit, hem8) {
+      if (p <= 0) return;
+      const sc = 0.5 + 0.5 * p, gy = Math.round(6 + p * 26);
+      E.rect(0, 0, 180, Math.max(0, gy), '#1a0e24'); E.rect(0, gy - 2, 180, 2, '#3a1a4a');
+      for (let x = 0; x < 180; x += 20) E.rect(x + 4, gy - 8, 10, 2, '#6a3a80');
+      let low = gy;
+      for (const h of HOUSES) {
+        const hh = Math.round(h.h * sc), y0 = gy; low = Math.max(low, y0 + hh);
+        E.rect(h.x, y0, h.w, hh, ['#24102e', '#2e1438', '#1e0c28', '#341a42'][h.seed % 4]); E.rect(h.x, y0 + hh - 3, h.w, 3, '#120818');
+        for (let wy = y0 + hh - 10; wy > y0 + 6; wy -= Math.max(6, Math.round(12 * sc))) for (let wx = h.x + 4; wx < h.x + h.w - 5; wx += 8) {
+          const on = lit ? ((wx * 7 + wy * 3 + h.seed) % 5) > 0 : ((wx * 5 + wy * 11 + h.seed) % 4) === 0;
+          E.rect(wx, wy, 4, Math.max(2, Math.round(5 * sc)), on ? (lit ? '#f0e8ff' : '#9a80c0') : '#120818');
+        }
+      }
+      if (dbl) DBL.forEach((sp, i) => { const x = 22 + i * 42, k = 2; E.sprS(sp, x - sp.w * k / 2, gy, k); });
+      for (let x = 0; x < 180; x += 3) E.px(x + ((f >> 3) % 3), low + 1, '#6a2a8a');
+      // vết nứt phát sáng ngay dưới hẻm ngược
+      const cy = low + 4 + Math.round(4 * (1 - p)), gl = (f >> 2) & 1;
+      for (let x = 0; x < 180; x += 2) { const y = cy + ((x * 7) % 9) - 4 + Math.round(Math.sin(x / 9 + f / 20) * 2); E.rect(x, y - 1, 2, 3, gl ? '#2aa04a' : '#1a7a3a'); E.px(x, y, '#d8ffd0'); }
+      if (hem8) { // một vết nứt nữa ở xa, hé ra Hẻm 8
+        E.rect(30, cy + 16, 120, 18, '#0e1a2e'); for (let i = 0; i < 8; i++) E.rect(34 + i * 15, cy + 18, 11, 10 + (i * 5) % 7, '#1e2e4a');
+        for (let x = 30; x < 150; x += 2) E.px(x, cy + 34 + ((x * 5) % 5) - 2, '#ffd23f'); textUp('HẺM 8', 90, cy + 20, '#ffd23f');
+      }
+      return cy;
+    },
+    scene(sky, dark, f, p, dbl, lit, hem8) {
+      const SK = { calm: ['#03061a', '#0a1840', '#1a2a5a', '#2a3a6a'], red: ['#020a06', '#062a16', '#0e5a2a', '#3a9a4a'], bill: ['#06100a', '#18301e', '#3a5a40', '#7a9a7a'], dawn: ['#1a2a6a', '#5a5aa0', '#e08a8a', '#ffd08a'], black: ['#000', '#000', '#000', '#000'], junk: ['#050806', '#141c14', '#26341e', '#4a5a2a'] }[sky || 'red'];
+      E.grad(0, GY, SK);
+      if (sky !== 'dawn' && sky !== 'black') for (const st of STARS) if ((st.x + st.y + (f >> 4)) % 7) E.px(st.x, st.y, sky === 'calm' ? '#e0e0ff' : '#a0ffb0');
+      if (sky === 'black') { E.rect(0, GY, 180, 40, '#000'); return; }
+      this.crackY = this.invAlley(p || 0, f, dbl, lit, hem8) || -99;
+      if (sky === 'junk') { // bãi rác điện tử: núi đồ cũ thay cho nhà ống
+        for (let i = 0; i < 9; i++) { const x = i * 22 - 6, h = 30 + (i * 37) % 40; E.rect(x, GY - h, 26, h, ['#1e2a1e', '#26302a', '#1a221a'][i % 3]);
+          for (let j = 0; j < 4; j++) E.rect(x + 3 + (j * 7) % 18, GY - h + 4 + j * 8, 8, 5, ['#3a4048', '#5a5040', '#2a3a4a', '#4a2a2a'][(i + j) % 4]);
+          if (i % 3 === 1) { E.rect(x + 8, GY - h - 6, 2, 6, '#5a6070'); E.px(x + 9, GY - h - 7, (f >> 4) & 1 ? '#ff3030' : '#600'); } }
+      } else {
+        for (const h of HOUSES) {
+          E.rect(h.x, GY - h.h, h.w, h.h, h.c); E.rect(h.x, GY - h.h, h.w, 3, '#0a140e');
+          for (let wy = GY - h.h + 8; wy < GY - 12; wy += 12) for (let wx = h.x + 4; wx < h.x + h.w - 5; wx += 8) {
+            const lit = ((wx * 7 + wy * 3 + h.seed) % 5) > 1 && !(dark && ((wx * 13 + wy * 7 + h.seed * 31) % 97) / 97 < dark);
+            E.rect(wx, wy, 4, 5, lit ? '#d8f07a' : '#0a140e');
+          }
+        }
+        for (const px of [30, 120]) { E.rect(px, GY - 110, 3, 110, '#2a1a20'); E.rect(px - 6, GY - 108, 15, 2, '#2a1a20'); }
+        for (let k = 0; k < 4; k++) for (let x = 0; x < 180; x++) E.px(x, GY - 106 + k * 3 + Math.round(Math.sin((x + k * 20) / 30) * 5 + (x - 75) * (x - 75) / 900), '#140a18');
+      }
+      E.rect(0, GY, 180, 40, '#26302a'); E.rect(0, GY, 180, 2, '#465a4a');
+      for (let x = 0; x < 180; x += 20) E.rect(x + 4, GY + 9, 10, 2, '#d0c060');
+    },
+    drawBill(x, y, owed, f) {
+      E.rect(x - 34, y, 68, 44, '#f4f0e0'); E.rectb(x - 34, y, 68, 44, '#000'); E.rect(x - 34, y + 40, 68, 4, '#d8d0b8');
+      E.textC('HOÁ ĐƠN', x, y + 4, '#a00020'); E.rect(x - 26, y + 12, 52, 1, '#999');
+      E.rect(x - 22, y + 16, 8, 4, '#000'); E.rect(x + 14, y + 16, 8, 4, '#000'); E.rect(x - 22, y + 14, 10, 1, '#000'); E.rect(x + 12, y + 14, 10, 1, '#000');
+      E.textC(owed !== undefined ? 'NỢ ' + owed + 'K' : 'NỢ 300K', x, y + 26, '#000'); E.textC('TRỄ HẠN!', x, y + 34, (f >> 3) & 1 ? '#ff2020' : '#a00020');
+    },
+    drawBigBill(x, y, f, hit) { // tờ phí trễ hạn phình to
+      const w = 100, h = 64; E.rect(x - w / 2 + 3, y + 3, w, h, '#0a140e');
+      E.rect(x - w / 2, y, w, h, hit ? '#ffffff' : '#f4f0e0'); E.rectb(x - w / 2, y, w, h, '#000');
+      for (let i = 0; i < w; i += 6) E.rect(x - w / 2 + i, y + h, 4, 3, '#f4f0e0');
+      E.textC('PHÍ TRỄ HẠN', x, y + 5, '#a00020'); E.rect(x - 40, y + 13, 80, 1, '#999');
+      E.rect(x - 30, y + 20, 14, 6, '#000'); E.rect(x + 16, y + 20, 14, 6, '#000'); E.rect(x - 32, y + 17, 16, 2, '#000'); E.rect(x + 16, y + 17, 16, 2, '#000');
+      E.px(x - 25, y + 22, '#ff2020'); E.px(x + 21, y + 22, '#ff2020');
+      for (let i = 0; i < 9; i++) E.rect(x - 27 + i * 6, y + 32 + (i & 1) * 3, 5, 3, '#000');
+      E.textC('NỢ +50K', x, y + 44, '#000'); E.textC('QUÁ HẠN!', x, y + 53, (f >> 3) & 1 ? '#ff2020' : '#a00020');
+    },
+    drawRelic(x, y, i, f) {
+      const c = RELICS[i].col; E.rect(x - 7, y - 9, 14, 18, '#3a2a10'); E.rectb(x - 7, y - 9, 14, 18, '#ffd23f'); E.rect(x - 5, y - 7, 10, 10, c); E.rect(x - 4, y + 4, 8, 1, '#ffd23f');
+      if ((f >> 3) & 1) { E.px(x + 9, y - 10, '#fff'); E.px(x - 9, y + 8, '#ffd23f'); } else { E.px(x - 10, y - 6, '#fff'); E.px(x + 10, y + 6, '#ffd23f'); }
+    },
+    draw(E) {
+      const s = this.s, f = E.frame;
+      E.off(E.shx, E.shy);
+      if (s.phase === 'menu') return this.drawMenu(E);
+      if (s.phase === 'cut') return this.drawCut(E);
+      if (s.phase === 'choice') return this.drawChoice(E);
+      const F = s.st, ty = F.type;
+      this.scene(F.sky || (ty === 'bill' ? 'bill' : 'red'), ty === 'kill' && !F.gate ? 0.5 : 0.8, f, PROG[s.step], F.dbl || ty === 'mirror', ty === 'final');
+      if (ty === 'drive') { for (let i = 0; i < 10; i++) { const y = (i * 37 + f * 4) % 300; E.rect(4 + (i * 53) % 170, y, 1, 6, '#5aa070'); } }
+      const B = s.boss, T = s.tower, Bi = s.bill, M = s.mirror, Fi = s.fin;
+      if (ty === 'dodge') { // cục phát cũ ở trên, lớn dần khi bà Tư tới gần
+        const kk = Math.min(1, s.t / F.time), ry = 40 + kk * 30; E.rect(34, ry - 22, 112, 54, '#05040a'); E.rectb(34, ry - 22, 112, 54, '#2aa04a'); E.sprS(CU, 66 - 17, ry, 2); E.sprS(DCU_V, 114 - 17, ry - 6, 2); for (let i = 0; i < 3; i++) if ((f >> 2) % 3 === i) E.px(70 + i * 20, ry - 10, '#ffee55');
+        E.text('NHÀ BÀ TƯ', 48, ry + 22, '#ff8ac0');
+      }
+      if (B) {
+        const pose = (B.hit && s.lastHit === 'dep') ? VUA_HURT : (B.atk > 0 ? VUA_ATK : VUA_IDLE);
+        E.spr(pose, B.x + 30 - VUA_M.cx, B.y, false, B.hit && pose !== VUA_HURT && (f & 1) ? '#ffffff' : undefined);
+      }
+      if (M) { E.sprS(BONG, M.x - 18, M.y, 3, s.x < M.x); if (M.hit && (f & 1)) E.rect(M.x - 8, M.y + 12, 16, 6, '#fff'); E.rect(M.x - 16, M.y - 6, 32, 4, '#24202c'); E.rect(M.x - 10, M.y - 10, 20, 4, '#24202c'); }
+      if (T) {
+        for (let i = 0; i < 70; i += 2) { const w = 4 + i * 0.25; E.rect(T.x - w, T.y + i, 2, 2, '#1a1a1a'); E.rect(T.x + w - 2, T.y + i, 2, 2, '#1a1a1a'); if (i % 10 === 0) E.rect(T.x - w, T.y + i, w * 2, 1, '#2a2a2a'); }
+        E.rect(T.x - 2, T.y - 8, 4, 10, '#1a1a1a'); E.circ(T.x, T.y - 10, 3, (f >> 3) & 1 ? '#ff2020' : '#600');
+        for (const r of [8, 14]) if ((f >> 4) % 2) E.ring(T.x, T.y - 10, r + (f % 16) / 4, '#ff4a4a');
+        if (T.hit) E.rect(T.x - 10, T.y + 20, 20, 30, '#ffffff');
+        if (T.y > 0 && this.crackY > 0) for (let yy = T.y - 14; yy > this.crackY; yy -= 4) if (((yy + f * 2) >> 2) % 3 === 0) { E.rect(T.x - 1, yy, 3, 3, '#7aff6a'); E.px(T.x, yy + 1, '#fff'); }
+      }
+      if (Bi) this.drawBill(Bi.x, Bi.y, 300 - s.money, f);
+      if (Fi) this.drawBigBill(Fi.x, Fi.y, f, Fi.hit && (f & 1));
+      if (ty === 'final') { // đồng minh đứng hai bên đường
+        E.sprS(CU, 4, GY - 26, 2); if ((f >> 3) & 1) E.ring(21, GY - 30, 6 + (f % 8), '#40e0ff');
+        E.sprS(BONG, 150, GY - 36, 2, true);
+        E.spr(M_KHIEN, 34, GY - 38); E.spr(M_TRAU, 118, GY - 40, true);
+      }
+      if (ty === 'protect') { for (let i = 0; i < s.queueN; i++) { const x = 176 - i * 7, c = ['#ff9a6a', '#6aa0ff', '#ffd23f', '#a0e070'][i % 4]; E.rect(x - 2, GY - 9, 5, 7, c); E.rect(x - 1, GY - 12, 3, 3, '#f0b890'); } }
+      for (const o of s.obs) {
+        if (o.k === 'wall') { E.rect(o.x - o.w / 2, o.y - o.h / 2, o.w, o.h, '#7a2a1a'); for (let i = 0; i < o.w; i += 8) E.rect(o.x - o.w / 2 + i, o.y - o.h / 2 + ((i / 8) & 1) * 9, 7, 8, '#a0402a'); E.textC('CẤM ĐI', o.x, o.y - 2, '#fff'); }
+        else if (o.k === 'thung') { E.rect(o.x - 6, o.y - 7, 12, 14, '#2a6a3a'); E.rect(o.x - 7, o.y - 8, 14, 3, '#3a8a4a'); E.rect(o.x - 3, o.y - 2, 6, 1, '#1a3a1a'); }
+        else if (o.k === 'oga') { E.rect(o.x - 7, o.y - 3, 14, 6, '#0a0a0a'); E.rect(o.x - 5, o.y - 2, 10, 4, '#1a1410'); }
+        else { E.rect(o.x - 15, o.y - 6, 30, 3, '#ff6a2a'); E.rect(o.x - 15, o.y, 30, 3, '#ffffff'); E.rect(o.x - 13, o.y - 6, 2, 12, '#555'); E.rect(o.x + 11, o.y - 6, 2, 12, '#555'); }
+      }
+      if (s.fork && s.fork.t < 130) { const sd = s.fork.side; E.rect(sd < 0 ? 10 : 100, 112, 70, 18, '#ffd23f'); E.textC(sd < 0 ? '<< RẼ TRÁI' : 'RẼ PHẢI >>', sd < 0 ? 45 : 135, 118, '#000');
+        E.rect(sd < 0 ? 100 : 10, 136, 70, 18, '#4a1c6a'); E.rectb(sd < 0 ? 100 : 10, 136, 70, 18, '#c070ff'); textUp(sd < 0 ? 'RẼ PHẢI >>' : '<< RẼ TRÁI', sd < 0 ? 135 : 45, 141, '#e2b8ff'); E.textC('ĐI THEO BIỂN XUÔI', 90, 158, '#ffd23f'); }
+      for (const c of s.coins) { E.rect(c.x - 6, c.y - 3, 12, 7, c.inv ? '#c070ff' : (c.v === 50 ? '#ff7ac0' : '#5ad07a')); E.rectb(c.x - 6, c.y - 3, 12, 7, '#103010'); E.textC(String(c.v), c.x, c.y - 1, '#103010'); }
+      for (const q of s.stamps) { E.rect(q.x - 9, q.y - 5, 18, 10, '#ff3030'); E.rectb(q.x - 9, q.y - 5, 18, 10, '#600'); E.textC('PHẠT', q.x, q.y - 2, '#fff'); }
+      for (const e of s.en) {
+        const D = mk()[e.k], sp = e.k === 'khien' && !e.guard ? M_KHIEN_HA : D.spr;
+        let x = e.x - sp.w / 2; const y = e.y - sp.h / 2;
+        if (e.k === 'trau' && !e.run && e.t > 70) x += (f >> 1) & 1 ? 1 : -1;
+        E.spr(sp, x, y, e.k === 'bo' && e.dir < 0, e.fl && (e.fl & 1) ? '#ffffff' : undefined);
+        if (e.fl) e.fl--;
+        if (e.k === 'drone') { const c = (f >> 1) & 1 ? '#dfe8ee' : '#7a8898'; E.rect(e.x - 20, y + 1, 9, 1, c); E.rect(e.x + 11, y + 1, 9, 1, c); if (e.gift) { E.rect(e.x - 5, y + sp.h, 10, 8, '#c08040'); E.rect(e.x - 1, y + sp.h, 2, 8, '#ff4a4a'); } }
+        if (e.k === 'trau' && !e.run && e.t > 70 && (f >> 2) & 1) E.textC('!', e.x, y - 12, '#ff4a4a', 2);
+        if (e.slow > 0) { E.rect(e.x - 4, e.y + e.rh - 1, 3, 3, '#fff'); E.rect(e.x + 2, e.y + e.rh, 2, 2, '#fff'); }
+      }
+      for (const c of s.cm) { const w = E.textW(c.s) + 8; E.rect(c.x, c.y, w, 11, '#2a1040'); E.rectb(c.x, c.y, w, 11, '#c070ff'); E.text(c.s, c.x + 4, c.y + 3, '#e2b8ff'); E.px(c.x + 6, c.y + 11, '#c070ff'); }
+      for (const q of s.fx) if (q.k === 'pdep') E.sprS(darkDep(), q.x - 5, q.y - 6, 2);
+      if (s.relic) this.drawRelic(s.relic.x + Math.sin(s.relic.t / 30) * 18, s.relic.y, s.relic.i, f);
+      for (const b of s.sh) {
+        if (b.k === 'dep') { if ((b.r >> 2) & 1) E.sprS(DEP, b.x - 5, b.y - 6, 2); else { E.rect(b.x - 6, b.y - 4, 12, 8, b.ally ? '#7a0018' : '#ff4a4a'); E.rect(b.x - 2, b.y - 2, 4, 4, '#ffd0d0'); } }
+        else if (b.k === 'xoi') { E.circ(b.x, b.y, 3, '#fff'); E.px(b.x + 1, b.y - 1, '#ff4a2a'); }
+        else if (b.k === 'bip') E.text('BÍP', b.x - 5, b.y, '#ffee55', 1, '#402000');
+        else if (b.k === 'wave') { E.ring(b.x, b.y, 4, '#40e0ff'); E.ring(b.x, b.y, 2, '#ffffff'); }
+        else for (let i = -b.w; i <= b.w; i++) { const y = b.y + (i * i) / (b.w * 2.2); E.px(b.x + i, y, '#bfe8ff'); E.px(b.x + i, y + 1, '#5a8ae0'); }
+      }
+      for (const q of s.eb) {
+        if (q.k === 'ping') { E.rect(q.x - 4, q.y - 3, 9, 7, '#06343a'); E.rect(q.x - 3, q.y - 2, 7, 5, '#3cdcd0'); E.px(q.x - 1 + ((f >> 2) % 3), q.y, '#ffffff'); }
+        else if (q.k === 'dep2') { E.rect(q.x - 9, q.y - 6, 18, 12, '#3a0a1a'); E.rect(q.x - 8, q.y - 5, 16, 10, '#7a0018'); E.rect(q.x - 2, q.y - 3, 4, 6, '#ff6a8a'); }
+        else { E.rect(q.x - 7, q.y - 4, 15, 8, '#2a0010'); E.text('404', q.x - 5, q.y - 2, '#ff4a4a'); }
+      }
+      const H = this.hero();
+      if (!E.dead && s.phase !== 'lost' && !s.ult && (s.inv === 0 || (s.inv >> 2) & 1)) E.sprS(H.spr, s.x - H.spr.w, GY - H.spr.h * 2 + (s.done ? -Math.abs(Math.sin(f / 6)) * 6 : 0), 2);
+      const big = B || Fi;
+      if (s.ult) { const kk = s.ult; for (let i = 0; i < 4; i++) { const hx = 22 + i * 45; E.sprS(HEROES[i].spr, hx - HEROES[i].spr.w, GY - 36 - Math.max(0, Math.sin(Math.min(1, kk / 30) * 3.14) * 30), 2);
+        if (kk > 30 && kk < 60 && big) { const tx = B ? B.x + 30 : Fi.x, tyy = B ? B.y + 30 : Fi.y + 30; E.line(hx, GY - 40, tx, tyy, HEROES[i].col); E.line(hx + 1, GY - 40, tx + 1, tyy, '#fff'); } }
+        if (ty === 'final' && kk > 30 && kk < 60 && Fi) for (const ax of [20, 160, 40, 124]) E.line(ax, GY - 30, Fi.x, Fi.y + 30, '#40e0ff'); }
+      E.drawParts();
+      E.off(0, 0);
+      const TB = B || M || Fi;
+      if (TB && s.taunt && TB.y > 0) { const w = E.textW(s.taunt.s) + 8, cx = B ? B.x + 30 : TB.x, tx = Math.max(2, Math.min(178 - w, cx - w / 2)), tyy = B ? B.y + VUA_M.h - 2 : (M ? M.y + 58 : Fi.y + 70); E.rect(tx, tyy, w, 11, '#fff'); E.rectb(tx, tyy, w, 11, '#000'); E.text(s.taunt.s, tx + 4, tyy + 3, '#a00020'); }
+      if (s.noti && s.phase === 'play') noti(s.noti.s, 40, s.noti.t);
+      if (s.swapT > 0 && !E.dead) { E.textC(H.name, 90, 196 - (50 - s.swapT) * 0.2, H.col, 3, '#000'); E.textC(H.say, 90, 216, '#fff', 1, '#000'); }
+      // khung trên
+      E.rect(0, 0, 180, 16, '#000');
+      E.rect(1, 1, 66, 14, '#0c1230'); E.rectb(1, 1, 66, 14, '#a8c8ff'); E.text(H.name, 4, 3, H.col);
+      for (let i = 0; i < s.maxBars; i++) E.rect(4 + i * 10, 10, 8, 3, i < s.bars ? (s.bars <= 1 ? ((f >> 3) & 1 ? '#ff4a4a' : '#a01010') : '#5ad07a') : '#2a3a4a');
+      { const ck = clockOf(STAGE_NO[s.step]), late = STAGE_NO[s.step] >= 9; E.rect(133, 1, 46, 14, '#0c1230'); E.rectb(133, 1, 46, 14, '#ff8a8a'); E.text('VA CHẠM', 136, 3, '#ff8a8a'); E.text(ck, 136, 9, late && (f >> 4) & 1 ? '#ff4a4a' : '#ffffff'); }
+      const bar = (o, name, col) => { E.rect(20, 17, 140, 5, '#300'); E.rect(21, 18, Math.max(0, 138 * o.hp / o.max), 3, col || '#ff4a4a'); E.text(name, 21, 25, '#ff6a6a'); };
+      if (B && B.y > 0 && !s.done) bar(B, 'VUA MẤT SÓNG'); if (T && T.y > 0) bar(T, 'CỘT KÉO SÓNG'); if (M && M.y > 0) bar(M, 'BÀ TƯ BÓNG TỐI', '#a040ff'); if (Fi && Fi.y > 0) bar(Fi, 'PHÍ TRỄ HẠN');
+      if (ty === 'kill') E.textC('LÍNH ' + Math.min(F.need, s.kills) + '/' + F.need, 100, 5, '#ffee55');
+      if (ty === 'protect' || ty === 'drive' || ty === 'dodge') { const left = Math.max(0, Math.ceil((F.time - s.t) / 60)); E.textC('CÒN ' + left + ' GIÂY', 100, 5, '#ffee55'); if (ty === 'protect') E.text('NGƯỜI XẾP HÀNG: ' + s.queueN, 21, 20, '#ff9ac0'); if (ty === 'dodge') E.text('KHÔNG ĐƯỢC BẮN, CHỈ NÉ!', 21, 20, '#ff8ac0'); }
+      if (ty === 'bill') { E.rect(20, 17, 140, 5, '#132'); E.rect(21, 18, 138 * s.money / 300, 3, '#5ad07a'); E.text('ĐÃ GÓP ' + s.money + '/300K', 21, 25, '#7aff9a'); }
+      // dưới: các anh hùng đã mở + thanh hợp lực
+      E.rect(0, 302, 180, 18, '#000');
+      for (let i = 0; i < 4; i++) { const x = 6 + i * 26, on = s.unlocked.includes(i); E.rect(x, 305, 22, 12, i === s.h ? HEROES[i].col : (on ? '#2a2a3a' : '#111')); E.textC(on ? HEROES[i].name.split(' ')[1] : '?', x + 11, 309, i === s.h ? '#000' : (on ? '#8a8a9a' : '#444')); }
+      if (ty === 'boss' || ty === 'final') { E.rect(112, 307, 62, 7, '#333'); E.rect(113, 308, Math.min(60, 60 * s.meter / 220), 5, '#ffd23f'); E.text('HỢP LỰC', 120, 296, '#ffd23f'); }
+      else E.text('KỶ VẬT ' + this.save.relics.length + '/6', 116, 309, '#ffd23f');
+      // thẻ tên màn
+      if (s.phase === 'intro') {
+        const a = s.t, hasRelic = F.relic !== undefined && !this.save.relics.includes(F.relic);
+        const hh = 90 + (s.aid ? 10 : 0) + (F.recap && s.skipped ? 10 : 0) + (hasRelic ? 10 : 0);
+        E.rect(0, 116, 180, hh, '#000'); E.rect(0, 116, 180, 2, '#ffd23f'); E.rect(0, 114 + hh, 180, 2, '#ffd23f');
+        E.textC(F.name, 90, 126, '#ffd23f', 1); const gl = wrap(F.goal, 168); gl.forEach((l, i) => E.textC(l, 90, 140 + i * 9, '#ffffff', 1));
+        let y = 142 + gl.length * 9; { const n = STAGE_NO[s.step], left = 180 - (n - 1) * 15; E.textC('VA CHẠM LÚC 00:00. CÒN ' + Math.floor(left / 60) + ' GIỜ ' + (left % 60) + ' PHÚT', 90, y, '#ff8a8a'); E.textC('HAI HẺM CÁCH NHAU: ' + (120 - (n - 1) * 11) + ' M', 90, y + 10, '#c070ff'); y += 22; }
+        if (F.recap && s.skipped) { E.textC('TÓM TẮT: ' + F.recap, 90, y, '#c0b0d0'); y += 10; }
+        if (s.aid) { E.textC('CỨU TRỢ: +2 VẠCH WIFI, ĐỊCH CHẬM HƠN', 90, y, '#7aff9a'); y += 10; }
+        if (hasRelic) { E.textC('MÀN NÀY CÓ 1 KỶ VẬT', 90, y, '#ffd23f'); y += 10; }
+        if ((a >> 4) & 1) E.textC('CHẠM ĐỂ BẮT ĐẦU', 90, y + 2, '#8a8aa0');
+      }
+      if (s.phase === 'lost') {
+        const fails = this.save.fails[s.step] || 0;
+        E.rect(0, 100, 180, fails >= 3 ? 150 : 110, '#000'); E.rectb(0, 100, 180, fails >= 3 ? 150 : 110, '#ff4a4a');
+        E.textC('MẤT SÓNG!', 90, 112, '#ff4a4a', 3);
+        E.rect(20, 140, 140, 30, '#1a3a1a'); E.rectb(20, 140, 140, 30, '#7aff6a'); E.textC('CHƠI LẠI MÀN NÀY', 90, 148, '#ffffff'); E.textC(fails >= 2 ? 'CÓ CỨU TRỢ: +2 VẠCH WIFI' : 'CHẠM NỬA TRÊN HOẶC SPACE', 90, 158, '#7aff9a');
+        E.textC('TIẾN ĐỘ ĐÃ LƯU, KHÔNG MẤT GÌ', 90, 186, '#8a8a9a');
+        if (fails >= 3) { E.rect(20, 210, 140, 30, '#2a1a10'); E.rectb(20, 210, 140, 30, '#e8982a'); E.textC('NGHỈ MỘT CHÚT', 90, 218, '#ffffff'); E.textC('CHẠM NỬA DƯỚI HOẶC PHÍM XUỐNG', 90, 228, '#e8982a'); }
+      }
+    },
+    drawChoice(E) {
+      const s = this.s, f = E.frame;
+      this.scene('red', 0.6, f, 0.95, 1, 0);
+      E.rect(0, 116, 180, 22, '#000'); E.textC('23:59:50', 90, 120, '#ff3030', 2);
+      E.rect(0, 140, 180, 16, '#000'); E.textC('BẠN THEO TEAM NÀO?', 90, 144, '#ffd23f', 1);
+      E.rect(14, 160, 152, 40, '#0a2a1a'); E.rectb(14, 160, 152, 40, '#7aff6a'); E.textC('CHIA WIFI', 90, 166, '#ffffff', 2); E.textC('CHO HẺM 7 NGƯỢC', 90, 182, '#7aff6a'); E.textC('CHẠM Ô NÀY', 90, 191, '#4a8a4a');
+      E.rect(14, 210, 152, 40, '#2a0a2a'); E.rectb(14, 210, 152, 40, '#ff6ad0'); E.textC('ĐỔI MẬT KHẨU', 90, 216, '#ffffff', 2); E.textC('GIỮ SÓNG CHO HẺM MÌNH', 90, 232, '#ff8ae0'); E.textC('CHẠM Ô NÀY', 90, 241, '#8a4a7a');
+      if (s.t < 30) E.darken(1 - s.t / 30);
+    },
+    drawMenu(E) {
+      const s = this.s, f = E.frame; this.scene('red', 0.8, f); E.darken(0.45);
+      E.textC('CHỌN MÀN', 90, 14, '#ffd23f', 2); E.textC('ĐÃ NHẶT ' + this.save.relics.length + '/6 KỶ VẬT', 90, 30, '#ffd23f');
+      const rows = ['TỪ ĐẦU'].concat(STAGES.map(i => FLOW[i].name));
+      rows.forEach((r, i) => { const y = 44 + i * 21, on = i === s.sel; E.rect(10, y, 160, 18, on ? '#2a5a2a' : '#0a140e'); E.rectb(10, y, 160, 18, on ? '#7aff6a' : '#2a4a2a');
+        E.text(r.length > 30 ? r.slice(0, 30) : r, 16, y + 7, '#ffffff'); const st = i ? FLOW[STAGES[i - 1]] : null; if (st && st.relic !== undefined) E.text(this.save.relics.includes(st.relic) ? '+' : '-', 160, y + 7, '#ffd23f'); });
+    },
+    // ---------- kiểu điện ảnh: cận mặt, thẻ hồi có biểu tượng, ánh sáng lấp lánh ----------
+    glint(x, y, r, c) { c = c || '#ffffff'; E.rect(x - r, y, r * 2 + 1, 1, c); E.rect(x, y - r, 1, r * 2 + 1, c); E.px(x, y, '#ffffff'); },
+    closeUp(w, BY, f) {
+      const C = WHO[w] || WHO.nar, sp = C.spr; if (!sp) return;
+      E.rect(0, 12, 180, BY - 12, '#07060e');
+      for (let i = 0; i < 24; i++) { const a = i * 0.2618 + f / 200, r0 = 40 + ((i * 37 + f) % 30); E.line(90 + Math.cos(a) * r0, 60 + Math.sin(a) * r0, 90 + Math.cos(a) * 140, 60 + Math.sin(a) * 140, i % 2 ? '#1a1830' : '#12101e'); }
+      E.circ(90, 62, 44, C.col); E.circ(90, 62, 42, '#0c0a16');
+      const k = sp.w > 30 ? 3 : (sp.w > 15 ? 5 : 7);
+      E.sprS(sp, 90 - sp.w * k / 2, 20 + Math.round(Math.sin(f / 30) * 1), k);
+      E.rect(0, 12, 180, 1, C.col);
+      this.glint(36, 30 + ((f >> 3) % 4), 3, C.col); this.glint(150, 80 - ((f >> 4) % 4), 2);
+      const nw = E.textW(C.name) + 10; E.rect(6, 16, nw, 11, '#0c1230'); E.rectb(6, 16, nw, 11, '#a8c8ff'); E.text(C.name, 11, 19, C.col);
+    },
+    emblem(n, act, f, lt) {
+      E.rect(0, 0, 180, 320, '#04050c');
+      for (let i = 0; i < 40; i++) { const a = i * 0.157, r = (((i * 53 + f * 2) % 130) + 20); E.line(90 + Math.cos(a) * r, 150 + Math.sin(a) * r, 90 + Math.cos(a) * (r + 6), 150 + Math.sin(a) * (r + 6), '#1e3a5a'); }
+      const k = Math.min(1, lt / 14), R = Math.round(34 * (0.6 + 0.4 * k)), col = ['#7aff6a', '#7aff6a', '#ffd23f', '#e2b8ff', '#ff8a8a'][n] || '#7aff6a';
+      for (let d = 0; d < 3; d++) E.ring(90, 150, R - d, col); E.ring(90, 150, R - 6, '#1a3a2a');
+      E.textC(String(n), 90, 140, col, 4);
+      this.glint(90 + R - 4, 150 - R + 4, 4); this.glint(90 - R + 6, 150 + R - 8, 2, col);
+      E.textC('HỒI ' + n, 90, 200, '#ffffff', 2); E.textC(act, 90, 222, col, 2);
+    },
+    drawCut(E) {
+      const s = this.s, f = E.frame, V = s.view, L0 = s.cut.lines[s.li] || [], o = L0[2] || {};
+      const pInv = o.away ? 0.6 - Math.min(1, s.lt / 150) * 0.6 : (V.inv !== undefined ? V.inv : PROG[Math.min(s.step, FLOW.length - 1)]);
+      this.scene(V.sky, V.dark, f, pInv, o.dbl, o.lit, o.hem8);
+      if (V.sky === 'black') E.rect(0, 0, 180, 320, '#000');
+      // các lớp cảnh đặc biệt
+      if (o.fade) { const kk = Math.min(1, s.lt / 120); E.darken(1 - kk * 0.6); }
+      if (o.throne) for (const [cx, up] of [[52, 0], [128, 1]]) for (let i = 0; i < 5; i++) { const w = 50 - i * 5, x = cx - w / 2, y = up ? 50 + i * 10 : 120 - i * 10; E.rect(x, y, w, 9, up ? '#6a4a8a' : '#d8d0c0'); E.rect(x, y, w, 1, up ? '#a080c0' : '#fff'); E.px(x + 4, y + 5, '#40c060'); E.px(x + 7, y + 5, '#f0e070'); }
+      if (o.tv) { const x = 50, y = 30; E.rect(x, y, 80, 64, '#3a3028'); E.rect(x + 6, y + 6, 58, 46, '#0a0a0a');
+        for (let i = 0; i < 60; i++) E.px(x + 7 + ((i * 37 + f * 3) % 56), y + 7 + ((i * 53 + f) % 44), o.tv === 1 ? '#5a5a5a' : '#2a2030');
+        if (o.tv === 2) { E.rect(x + 8, y + 30, 54, 20, '#141018'); E.sprS(BONG, x + 23, y + 12, 1.6 | 0); }
+        E.rect(x + 68, y + 12, 6, 6, '#6a6050'); E.rect(x + 68, y + 24, 6, 6, '#6a6050'); E.text('7', x + 69, y + 40, '#7aff6a'); E.rect(x + 20, y - 8, 2, 8, '#888'); E.rect(x + 58, y - 8, 2, 8, '#888'); }
+      if (V.boss && !o.router && !o.twin && !o.rule && !o.chat && !o.split && !o.vs && !o.tv && !o.black && V.sky !== 'black' && !o.land && !o.lonely) { const bx = 60 + Math.sin(f / 80) * 20; E.spr(VUA_IDLE, bx + 30 - VUA_M.cx, 18 + Math.round(Math.sin(f / 25) * 2)); }
+      if (o.router) { const ry = (o.bill ? 74 : 48) + Math.sin(f / 20) * 2; E.sprS(CU, 90 - 17, ry, 2); if (o.wifi) for (const r of [10, 16, 22]) E.ring(90, ry - 4, r, '#40e0ff'); else E.text('NHÀ BÀ TƯ', 72, ry + 22, '#ff8ac0');
+        if (o.green && !o.wifi) for (const r of [8, 12]) E.ring(90, ry + 8, r + (f % 12) / 3, '#7aff6a'); if (o.blink && (f % 60) < 8) E.ring(90, ry + 8, 14, '#ff3030'); }
+      if (o.twin) { // hai cục phát cũ dính vào nhau: một xuôi, một lộn ngược màu tím
+        const ry = 44 + Math.sin(f / 20) * 2; E.rect(14, 18, 152, 80, '#05040a'); E.rectb(14, 18, 152, 80, '#2aa04a'); E.rect(90, 18, 76, 80, '#14081e'); E.sprS(CU, 50 - 17, ry, 2); E.sprS(DCU_V, 130 - 17, ry - 6, 2);
+        E.rect(84, ry + 4, 12, 4, '#7a7a8a'); E.text('NHÀ BÀ TƯ', 33, ry + 22, '#ff8ac0'); textUp('NHÀ BÀ TƯ', 130, ry - 16, '#e2b8ff');
+        if (o.green) for (const r of [8, 12]) { E.ring(50, ry + 8, r + (f % 12) / 3, '#7aff6a'); E.ring(130, ry + 2, r + (f % 12) / 3, '#7aff6a'); }
+      }
+      if (o.rule) { // bé Bin vẽ luật trên giấy kẻ ô
+        E.rect(10, 14, 160, 164, '#f4f0e0'); for (let y = 22; y < 176; y += 8) E.rect(12, y, 156, 1, '#c8d8f0'); E.rect(24, 14, 1, 164, '#f0a0a0');
+        E.textC('LUẬT VA CHẠM', 90, 20, '#a00020', 2);
+        E.circ(70, 64, 16, '#7aff6a'); E.circ(70, 64, 13, '#f4f0e0'); E.circ(106, 64, 16, '#c070ff'); E.circ(106, 64, 13, '#f4f0e0'); E.textC('HẺM 7', 70, 62, '#1a6a2a'); E.textC('NGƯỢC', 106, 62, '#6a2a8a'); E.textC('<- 0 GIỜ ->', 88, 86, '#a00020');
+        ['1. MỖI HẺM 7 ĐỨNG VỮNG NHỜ SÓNG WIFI.', '2. HẺM NGƯỢC MẤT SÓNG TỪ LÂU, ĐANG RƠI DẦN XUỐNG.', '3. 0 GIỜ HAI HẺM CHẠM NHAU. HẺM NÀO KHÔNG CÒN SÓNG THÌ BIẾN MẤT.']
+          .forEach((r, i) => wrap(r, 136).forEach((l, j) => E.text(l, 28, 100 + i * 24 + j * 8, '#1a1020')));
+      }
+      if (o.chat) { // màn hình nhóm chat
+        E.rect(24, 12, 132, 168, '#101418'); E.rectb(24, 12, 132, 168, '#3a4048'); E.rect(28, 18, 124, 156, '#e8ecef');
+        E.rect(28, 18, 124, 16, o.chat === 'A' ? '#1a6a3a' : '#2a2a3a'); E.text(o.chat === 'A' ? 'HAI HẺM 7 - 8 NGƯỜI' : 'NHÓM HẺM 7', 32, 23, '#fff');
+        const bub = (who, msg, y, me, col) => { const ls = wrap(msg, 86), h = 12 + ls.length * 8, x = me ? 56 : 32; E.rect(x, y, 92, h, me ? '#c8f0c8' : '#ffffff'); E.text(who, x + 3, y + 2, col); ls.forEach((l, i) => E.text(l, x + 3, y + 10 + i * 8, '#1a1020')); return y + h + 4; };
+        if (o.chat === 'A') { let y = 40; y = bub('BÀ TƯ BÓNG TỐI', 'BÊN NÀY CÓ SÓNG RỒI NÈ', y, false, '#8a3ac0'); y = bub('CÔ BA', 'XÔI 2 HẺM GIAO TẬN NƠI', y, true, '#c03040');
+          y = bub('ÔNG CHÍN', 'ĐÃ ĐẾN HẠN ĐÓNG TIỀN WIFI. AI THU?', y, false, '#2a4a9a'); if ((f >> 4) & 1) E.text('ĐANG NHẬP...', 32, y + 2, '#7a7a8a'); }
+        else { let y = 40; y = bub('BÀ TƯ', 'ĐÃ ĐỔI MẬT KHẨU WIFI', y, true, '#8a3ac0'); E.rect(34, y + 6, 112, 18, '#d0d4d8'); E.textC('HẺM 7 NGƯỢC ĐÃ RỜI NHÓM', 90, y + 12, '#5a5a6a'); }
+      }
+      if (o.split) { // biệt đội chia hai phe
+        E.rect(0, 0, 90, GY, '#06240e'); E.rect(90, 0, 90, GY, '#1e0a2a'); for (let y = 0; y < GY; y += 4) E.rect(88 + ((y >> 2) % 3), y, 3, 4, '#ffee55');
+        E.textC('TEAM', 45, 22, '#7aff6a', 2); E.textC('CHIA WIFI', 45, 38, '#7aff6a', 2); E.textC('TEAM', 135, 22, '#e2b8ff', 2); E.textC('ĐỔI', 135, 38, '#e2b8ff', 2); E.textC('MẬT KHẨU', 135, 54, '#e2b8ff', 2);
+        [['ba', 25], ['chin', 65], ['co', 115], ['sau', 155]].forEach(([w, x], i) => { const sp = WHO[w].spr; E.sprS(sp, x - sp.w, GY - sp.h * 2 - (L0[0] === w ? Math.abs(Math.sin(f / 5)) * 3 : 0), 2, i < 2); });
+      }
+      if (o.vs) { // hai Bà Tư đối mặt
+        E.rect(0, 0, 90, GY, '#06240e'); E.rect(90, 0, 90, GY, '#1e0a2a'); E.textC('BÀ TƯ', 90, 20, '#ffffff', 3); E.textC('ĐẤU', 90, 42, '#ffee55', 2); E.textC('BÀ TƯ', 90, 58, '#e2b8ff', 3);
+        E.sprS(BA, 45 - BA.w * 2, GY - BA.h * 4 - 4, 4); E.sprS(BONG, 135 - BONG.w * 2, GY - BONG.h * 4 - 4, 4, true);
+        E.textC('AI MỚI LÀ BÀ TƯ THẬT?', 90, 82, '#ffd23f');
+      }
+      if (o.cable) { for (let x = 0; x < 180; x += 2) E.px(x, (this.crackY > 0 ? this.crackY : 60) + 20 + Math.round(Math.sin(x / 57) * 10 + (x - 90) * (x - 90) / 400), '#2a2a2a'); }
+      if (o.pdep) { const yy = o.pdep === 1 ? Math.min(GY - 14, -10 + s.lt * 3) : GY - 14; E.sprS(darkDep(), 96, yy, 2); if (o.pdep === 2 && (f >> 4) & 1) E.text('CÒN ẤM', 88, GY - 24, '#e2b8ff'); }
+      if (o.bill === 1) this.drawBill(90, 18 + Math.sin(f / 15) * 3, undefined, f);
+      if (o.bill === 2) this.drawBigBill(90, 10 + Math.sin(f / 15) * 3, f, false);
+      if (o.wifi && V.sky === 'dawn') { for (let i = 0; i < 6; i++) E.px((i * 37 + f) % 180, 40 + (i * 23) % 60, '#fff'); }
+      if (o.land) { // drone hạ cánh (1: rơi xuống, 2: nằm trên sân, 3: giao hàng, 4: cất cánh)
+        const t = Math.min(1, s.lt / 40), dy = o.land === 1 ? -20 + t * 100 : (o.land === 4 ? 80 - Math.min(1, s.lt / 90) * 120 : 80);
+        E.spr(M_DRONE, 70, dy); const c = (f >> 1) & 1 ? '#dfe8ee' : '#7a8898'; E.rect(66, dy + 1, 9, 1, c); E.rect(105, dy + 1, 9, 1, c);
+        if (o.land === 3 || o.land === 4) { E.rect(84, dy + 22, 12, 9, '#c08040'); E.rect(89, dy + 22, 2, 9, '#ff4a4a'); if (o.land === 4) E.textC('HẺM 8', 90, dy + 34, '#ffd23f'); }
+      }
+      if (o.letter) { E.rect(60, 40, 60, 36, '#c02030'); E.line(60, 40, 90, 60, '#600010'); E.line(120, 40, 90, 60, '#600010'); E.textC('NHẮC NỢ', 90, 64, '#fff'); E.textC('LẦN 3', 90, 70, '#ffd23f'); }
+      if (o.photo) { E.rect(66, 30, 48, 58, '#8a6a40'); E.rect(70, 34, 40, 50, '#e8e0c8'); E.sprS(BIN, 80, 44, 2); E.rect(103, 44, 1, 16, '#5a6070'); E.px(103, 43, '#ff4a4a'); }
+      if (o.clock) { E.rect(30, 46, 120, 34, '#000'); E.rectb(30, 46, 120, 34, '#2a4a2a'); E.textC(o.clock, 90, 54, o.clock === '21:00:00' ? '#ff3030' : '#7aff6a', 3); }
+      if (o.title) { E.rect(0, 30, 180, 90, '#000000'); E.textC('HẺM 7', 90, 40, '#ffffff', 3); E.textC('AVENJER', 90, 62, '#7aff6a', 4); E.textC('NGÀY MẤT SÓNG', 90, 92, '#c0f0c0', 2); E.textC('HAI HẺM 7. MỘT CỤC WIFI.', 90, 110, '#e2b8ff'); }
+      if (o.lonely) { // mỗi người một ô cửa sổ tối
+        E.rect(0, 0, 180, GY, '#05080a');
+        const lit = o.lonely === 2;
+        DBL.forEach((sp, i) => { const x = 12 + (i % 2) * 86, y = 6 + (i >> 1) * 44;
+          E.rect(x, y, 70, 38, lit ? '#f0e8ff' : '#1a0e24'); E.rectb(x, y, 70, 38, '#120818'); E.rect(x + 34, y, 2, 38, '#120818'); E.sprS(sp, x + 10, y, 2); if (!lit) E.rect(x + 28, y + 14, 12, 10, '#3a1a5a'); });
+        HERO4.forEach((w, i) => { const x = 12 + (i % 2) * 86, y = 96 + (i >> 1) * 44;
+          E.rect(x, y, 70, 38, lit ? '#d8f07a' : '#0e1a2a'); E.rectb(x, y, 70, 38, '#1a1a1a'); E.rect(x + 34, y, 2, 38, '#1a1a1a');
+          E.sprS(WHO[w].spr, x + 10, y + 38 - WHO[w].spr.h * 2 + 6, 2); if (!lit) { E.rect(x + 32, y + 20, 4, 6, '#7ac0ff'); E.rect(x + 28, y + 16, 12, 14, '#1a2a4a'); } });
+        E.rect(0, 89, 180, 2, '#2aa04a');
+      }
+      if (o.chairs) for (let i = 0; i < 6; i++) { const x = 14 + i * 30; E.rect(x, GY - 10, 14, 3, '#a06030'); E.rect(x, GY - 10, 2, 10, '#704020'); E.rect(x + 12, GY - 10, 2, 10, '#704020'); }
+      // dàn nhân vật
+      if (o.all) {
+        ALL.back.forEach((w, i) => { const C = WHO[w], sp = C.spr, x = 15 + i * 30; E.spr(sp, x - sp.w / 2, GY - 44 - sp.h + Math.round(Math.sin(f / 6 + i) * 1)); });
+        ALL.front.forEach((w, i) => { const sp = WHO[w].spr, x = 14 + i * 30; E.sprS(sp, x - sp.w, GY - sp.h * 2 - Math.abs(Math.sin(f / 5 + i)) * 3, 2); });
+      } else if (!o.lonely && !o.black && !o.split && !o.vs && !o.rule && !o.chat) {
+        const cast = V.cast || [];
+        cast.forEach((w, i) => {
+          const C = WHO[w]; if (!C || !C.spr) return; const n = cast.length, gap = Math.min(42, 172 / Math.max(1, n)), x = 90 + (i - (n - 1) / 2) * gap;
+          const talking = L0[0] === w; const hop = talking ? Math.abs(Math.sin(f / 5)) * 3 : 0;
+          const big = C.spr.w > 14;
+          if ((w === 'chin' && o.sleep) || (o.down && HERO4.includes(w))) {
+            lying(C.spr, x + 6, GY - 2);
+            if (w === 'chin' && o.sleep) { E.text('Z', x + 10, GY - 28 - ((f >> 3) % 8), '#fff'); E.text('Z', x + 16, GY - 38 - ((f >> 4) % 8), '#ccc'); }
+          } else if (big) E.spr(C.spr, x - C.spr.w / 2, GY - C.spr.h - hop, w === 'trau');
+          else E.sprS(C.spr, x - C.spr.w, GY - C.spr.h * 2 - hop, 2);
+        });
+      }
+      E.drawParts(); E.off(0, 0);
+      if (o.black) { E.rect(0, 0, 180, 320, '#000'); E.textC(L0[1], 90, 150, '#ffffff', 1); return; }
+      if (o.emblem) { this.emblem(o.emblem, o.act, f, s.lt); return; }
+      // hộp thoại
+      const L = s.cut.lines[s.li]; if (!L || o.title || !L[1].trim()) return;
+      const C = WHO[L[0]], shown = L[1].slice(0, Math.floor(s.lt * 1.3));
+      const BY = o.lonely || o.rule || o.chat ? 186 : 104;
+      if (o.cu) this.closeUp(L[0], BY, f);
+      E.rect(0, 0, 180, 12, '#000'); E.rect(0, 308, 180, 12, '#000');
+      E.rect(4, BY, 172, 78, '#0c1230'); E.rectb(4, BY, 172, 78, '#a8c8ff'); E.rectb(5, BY + 1, 170, 76, '#2a3a6a'); E.rect(4, BY, 172, 2, C.col);
+      let tx = 10;
+      if (C.spr) { const kk = C.spr.w > 20 ? 1 : 2; E.rect(8, BY + 6, 30, 40, '#1a2448'); E.rectb(8, BY + 6, 30, 40, '#a8c8ff'); E.sprS(C.spr, 23 - C.spr.w * kk / 2, BY + 26 - C.spr.h * kk / 2, kk); tx = 42; }
+      if (C.name) E.text(C.name, tx, BY + 6, C.col);
+      const lines = wrap(shown, 172 - tx - 8); lines.slice(0, 7).forEach((ln, i) => E.text(ln, tx, (C.name ? BY + 16 : BY + 8) + i * 8, '#fff'));
+      if (shown.length >= L[1].length && (f >> 4) & 1) E.text('>', 166, BY + 68, C.col);
+      if (E.mode === 'play' && s.step < 3) E.text('CHẠM 2 LẦN: BỎ QUA', 92, BY + 70, '#555');
+      if (o.noti) noti(o.noti, o.bill ? 62 : 18, s.lt);
+    },
+    bot(E) {
+      const s = this.s, out = {}, D = E.demo || {};
+      if (s.phase === 'choice') { if (s.t > 40) out.pick = D.choice || 'A'; return out; }
+      if (s.phase === 'lost') { const fails = this.save.fails[s.step] || 0; out.pick = (D.rest && fails >= 3) ? 'rest' : 'retry'; return out; }
+      if (s.phase !== 'play') return out;
+      const H = this.hero(), F = s.st, ty = F.type;
+      if (D.idle) return out;
+      if (s.t % 30 === 0 && s.unlocked.length > 1) {
+        const near = s.eb.filter(q => q.y > GY - 120).length + s.stamps.filter(q => q.y > GY - 100).length; let want;
+        const shields = s.en.filter(e => e.k === 'khien').length;
+        if (near >= 4 && s.unlocked.includes(3)) want = 3;
+        else if (shields && s.unlocked.includes(3)) want = 3;
+        else if ((s.boss && s.boss.y > 20) || s.tower || s.mirror || s.fin) want = (s.t % 600 < 300) ? 0 : 2;
+        else if (ty === 'bill') want = 2; else if (s.en.length >= 4) want = 1; else want = 2;
+        if (want !== s.h && s.swapT === 0 && s.unlocked.includes(want)) out.swapTo = want;
+      }
+      let tx = 90;
+      if (s.boss && s.boss.y > 10) tx = s.boss.x + 30 + Math.sin(s.boss.t / 80 + 0.4) * 10;
+      else if (s.mirror && s.mirror.y > 0) tx = s.mirror.x + Math.sin(s.mirror.t / 50) * 20;
+      else if (s.fin && s.fin.y > 0) tx = s.fin.x + Math.sin(s.fin.t / 60) * 30;
+      else if (s.tower && s.tower.y > 0) tx = s.tower.x;
+      else if (ty === 'bill') { let best = null; for (const c of s.coins) if (c.y > 60 && (!best || c.y + c.v > best.y + best.v)) best = c; if (best) tx = best.x; }
+      else if (ty === 'dodge' || ty === 'drive') tx = s.x;
+      else { let low = null; for (const e of s.en) if (e.y > 0 && (!low || e.y > low.y)) low = e; if (low) tx = low.x; }
+      if (s.fork && s.fork.t > 10) tx = s.fork.side < 0 ? 40 : 140;
+      const gift = s.en.find(e => e.gift); if (gift && gift.y > 0) tx = gift.x;
+      if (s.relic && s.relic.y > 60 && !D.noRelic) tx = s.relic.x + Math.sin((s.relic.t + (GY - 30 - s.relic.y) / 0.9) / 30) * 18;
+      const hy = GY - 16, sp = H.sp; let best = s.x, bv = -1e9;
+      const danger = s.eb.concat(s.stamps);
+      for (let x = 12; x <= 168; x += 3) {
+        const tReach = Math.abs(x - s.x) / sp; let v = -Math.abs(x - tx) * 0.5 - Math.abs(x - s.x) * 0.05;
+        for (const q of danger) { if (q.vy <= 0) continue; for (let k = 0; k < 60; k += 2) { const bx = q.x + q.vx * k, by = q.y + q.vy * k; if (Math.abs(by - hy) < 13) { const px = k < tReach ? s.x + Math.sign(x - s.x) * sp * k : x; if (Math.abs(bx - px) < (q.k === 'dep2' ? 19 : 15)) v -= 900 / (1 + k * 0.12); } } }
+        for (const e of s.en) { const t = (hy - e.y) / (e.run ? 3 : (e.k === 'bo' ? (e.sp || 0.9) : 0.9)); if (t > -5 && t < 50 && Math.abs(e.x - x) < 12 + e.rw) v -= e.k === 'trau' ? 900 : 300; }
+        for (const o of s.obs) { const t = (hy - o.y) / 2.3; if (t > -6 && t < 45 && Math.abs(o.x - x) < o.w / 2 + 9) v -= 900 / (1 + Math.max(0, t) * 0.05); }
+        if (v > bv) { bv = v; best = x; }
+      }
+      out.l = best < s.x - 1.5; out.r = best > s.x + 1.5;
+      return out;
+    }
+  };
+  Object.assign(G.sfx, VOICE_SFX);
+  if (typeof module !== 'undefined') module.exports = G; else E.boot(G);
+})();
+
+</script>
+</body></html>

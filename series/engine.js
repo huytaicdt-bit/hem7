@@ -111,7 +111,7 @@
     const left=Math.round(2*x)+OX,top=Math.round(2*y)+OY;
     const w=Math.round(s.w*k*2),h=Math.round(s.h*k*2),color=tint===undefined?0:C(tint);
     const fw=turned?h:w,fh=turned?w:h;
-    const src=s.blink && (E.frame+17*s.id)%218<8?s.blink:s.data;
+    const src=s.blink && !E.awake && (E.frame+17*s.id)%218<8?s.blink:s.data;
     for(let j=Math.max(0,-top);j<Math.min(fh,H-top);j++){
       const dest=(top+j)*W+left;
       for(let i=Math.max(0,-left);i<Math.min(fw,W-left);i++){
@@ -239,10 +239,15 @@
     twin:  {arpNotes:[0,2,4,7,7,4,2,0],answer:true},
     live:  {bass:[1,0,0,1,0,0,1,0,0,1,0,1,0,0,1,0],arpNotes:[4,2,7,2],drums:'bounce'},
     tape:  {arpNotes:[7,4,3,2,4,2,0,2],bass:[1,0,0,0,1,0,1,0,1,0,0,1,0,0,1,0]},
-    home:  {arpNotes:[7,4,2,4],bass:[1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],drums:'soft'}
+    home:  {arpNotes:[7,4,2,4],bass:[1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],drums:'soft'},
+    // Ngày Hết Pin chậm và nặng hơn: trống trận, bè siêu trầm, quãng lặng trước khi vào lại.
+    pin1:  {bpm:125,busy:.12,drums:'epic',sub:.24,arpNotes:[0,4,2,4]},
+    pin2:  {bpm:125,busy:.12,drums:'epic',sub:.26,arpNotes:[0,2,4,2,7,4,2,4],bass:[1,0,0,1,0,0,1,0,0,0,1,0,1,0,1,0]},
+    pin3:  {bpm:125,busy:.2,drums:'epic',sub:.28,charge:true,answer:true,arpNotes:[0,4,7,4],bass:[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0]},
+    pin4:  {bpm:125,mode:'major',prog:[0,3,4,0],busy:.1,drums:'soft',sub:.12,arpNotes:[0,2,4,7]}
   };
   E.arrange = (song,stage,episode)=>{
-    const mix=stage===4?['','relay','twin','live','tape','home','twin'][episode]:['','original','tower','boss'][stage];
+    const mix=episode===7?'pin'+stage:stage===4?['','relay','twin','live','tape','home','twin'][episode]:['','original','tower','boss'][stage];
     return { ...song,...variations[mix],mix };
   };
   E.compose = function (song, sr) {
@@ -295,6 +300,7 @@
       // bè trầm
       const bassPat = song.bass || [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0];
       for (let i = 0; i < 16; i++) if (bassPat[i]) note('tri', deg(root) - 12 + (i === 6 || i === 14 ? 12 : 0), t0b + i * step, step * 1.6, 0.22);
+      if(song.sub)for(const i of [0,8])note('sin',deg(root)-24,t0b+i*step,step*7.6,song.sub);
       // rải hợp âm
       const arp=song.arpNotes||[0,2,4,7], soft=song.drums==='soft';
       if (song.arp !== false) for (let i = 0; i < 16; i+=soft?2:1) {
@@ -309,6 +315,16 @@
           if(i%8===0)kick(at,.43);
           if(i%8===2)kick(at,.25);
           if(i%4===0)noise(at,.025,.045,13000);
+          continue;
+        }
+        if(song.drums==='epic'){
+          // Ô nhịp cuối mỗi bốn ô bỏ trống nửa sau để cú vào kế tiếp nặng hơn.
+          const hush=b%4===3&&i>=8;
+          if(!hush&&[0,3,6,8,11].includes(i))kick(at,i%8?.3:.56);
+          if(!hush&&i%8===4)noise(at,.2,.24,7000);
+          if(song.charge&&!hush&&i%2===0)noise(at,.03,.06,15000);
+          if(hush&&i>=12)noise(at,.07,.05+.05*(i-11),6000);
+          if(b%4===0&&i===0)noise(at,.9,.15,3200);
           continue;
         }
         if(song.drums==='drive'){
@@ -327,7 +343,7 @@
   };
 
   // ---------- âm thanh trên trình duyệt ----------
-  let AC=null,voice=null,sfxBufs={},muted=false,gainM=null,gainS=null;
+  let AC=null,voice=null,sfxBufs={},muted=false,gainM=null,gainS=null,level=.45;
   let wanted=false,held=false,position=0;
   const scores=new Map(), prepared=new Map(), pending=new Set();
   let worker;
@@ -351,8 +367,9 @@
       worker.onmessage=({data})=>{
         pending.delete(data.mix);
         if(!scores.has(data.mix))prepared.set(data.mix,data.pcm);
+        syncMusic();
       };
-      worker.onerror=()=>{worker.terminate();worker=null;pending.clear();};
+      worker.onerror=()=>{worker.terminate();worker=null;pending.clear();syncMusic();};
     }
     for(const stage of stages){
       const score=E.arrange(E.game.song,stage,E.game.episode);
@@ -365,7 +382,7 @@
   E.audioInit = function () {
     if (E.headless || AC) return;
     try { AC = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR }); } catch (e) { return; }
-    gainM = AC.createGain(); gainM.gain.value = 0.45; gainM.connect(AC.destination);
+    gainM = AC.createGain(); gainM.gain.value = level; gainM.connect(AC.destination);
     gainS = AC.createGain(); gainS.gain.value = 0.7; gainS.connect(AC.destination);
     for (const k in E.game.sfx) sfxBufs[k] = toBuffer(E.synth(E.game.sfx[k]));
 
@@ -380,9 +397,11 @@
   // Hai bản phối chạy cùng tốc độ. Nối đúng vị trí đang phát và giảm âm ngắn
   // để chuyển cảnh, tạm dừng hoặc bật lại âm không gây tiếng tách.
   function syncMusic(){
-    if(!AC)return;
+    if(!AC||AC.state==='suspended'||AC.state==='interrupted')return;
     const play=wanted&&!held&&!muted&&E.scoreMusic;
     if(play&&voice?.mix===play.mix)return;
+    // Bản nhạc đang được dựng ở luồng phụ: giữ nhạc cũ, xong sẽ tự nối vào. Không dựng lại để khỏi khựng hình.
+    if(play&&pending.has(play.mix)&&!scores.has(play.mix))return;
     const buf=play?scoreBuffer(play):null;
     const now=AC.currentTime, fade=play&&voice ? .12 : .025;
     if(voice){
@@ -399,7 +418,7 @@
     src.buffer=buf;src.loop=true;src.connect(bus);bus.connect(gainM);
     bus.gain.setValueAtTime(0,now);
     bus.gain.linearRampToValueAtTime(1,now+fade);
-    src.start(now,position);
+    position%=buf.duration;src.start(now,position);
     voice={src,bus,mix:play.mix,origin:now-position};
   }
   E.stageMusic=function(stage){
@@ -414,7 +433,7 @@
   };
   E.sfx = function (name) {
     if(E.headless) E.events.push({ f: E.frame, n: name });
-    if (E.mode === 'title' || !AC || muted || !sfxBufs[name]) return;
+    if (!AC || held || muted || E.audioBlocked() || !sfxBufs[name]) return;
     const s = AC.createBufferSource(); s.buffer = sfxBufs[name]; s.connect(gainS); s.start();
   };
   E.toggleMute=function(){muted=!muted;E.holdAudio(held);return muted;};
@@ -456,11 +475,23 @@
 
   E.boot = function(game){ E.game=game; loadBest(); };
   E.loadBest = loadBest;
-  E.theme = function(){
-    if (!AC) E.audioInit();
-    if (!AC) return;
-    if (AC.state === 'suspended') AC.resume();
-    E.music(false);position=0;E.holdAudio(false);
+  E.audioBlocked=()=>!AC||AC.state==='suspended'||AC.state==='interrupted';
+  E.volume=v=>{
+    if(level===v)return;
+    level=v;
+    if(!gainM)return;
+    const now=AC.currentTime,g=gainM.gain;
+    g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(v,now+.16);
+  };
+  // Không chờ promise resume ở màn chọn. Một số trình duyệt cần thao tác thật.
+  E.theme = function(unlock=true){
+    if(!AC)E.audioInit();
+    if(!AC)return;
+    AC.onstatechange=syncMusic;
+    if(unlock&&E.audioBlocked()){
+      try{AC.resume()?.then(syncMusic,()=>{});}catch{}
+    }
+    syncMusic();
   };
   root.E=E;
 })(typeof window !== 'undefined' ? window : globalThis);

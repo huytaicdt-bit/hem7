@@ -3,47 +3,141 @@
   const G=E.game,cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
   ctx.imageSmoothingEnabled=false;
   const pixels=new Uint8ClampedArray(E.buf.buffer),image=ctx.createImageData(E.W,E.H);
-  const ui=globalThis.H7UI(E,stories),keys=new Set(),cleared=new Set();
+  const ui=globalThis.H7UI(E,stories),studio=globalThis.H7Poster(E,stories),order=ui.order,keys=new Set(),cleared=new Set();
   let mode='menu',n=initial,muted=false,panel=null,lastPhase='',motion=0;
-  let finger=null,x=90,action=false;
-  try{for(let i=1;i<=6;i++)if(localStorage.getItem('h7-clear-'+i))cleared.add(i);}catch{}
+  let finger=null,x=90,action=false,pick;
+  try{for(let i=1;i<=7;i++)if(localStorage.getItem('h7-clear-'+i))cleared.add(i);}catch{}
   const speak=str=>cv.setAttribute('aria-label',str);
-  function release(){action=false;finger=null;keys.clear();}
+  function release(){action=false;pick=undefined;finger=null;keys.clear();}
   function present(){
     image.data.set(pixels);ctx.putImageData(image,0,0);
   }
+  let gallery=-1,poster=false,notice='',noticeUntil=0;
+  const place=id=>order.indexOf(id)+1;
+  const album=()=>G.frames.length+(G.highlight?1:0);
+  const cleanTop=new Uint32Array(E.W*40),cleanBottom=new Uint32Array(E.W*50);
+  function remember(){
+    cleanTop.set(E.buf.subarray(0,cleanTop.length));
+    cleanBottom.set(E.buf.subarray(E.buf.length-cleanBottom.length));
+  }
+  function showPhoto(id){
+    gallery=(id+album())%album();
+    noticeUntil=0;release();
+    speak((G.frames[gallery]?.[2]||'Khoảnh khắc của bạn')+'. Phím trái, phải xem ảnh. S lưu ảnh. Esc đóng.');
+    refresh();
+  }
+  function closePhotos(){
+    gallery=-1;noticeUntil=0;
+    if(panel)speak(panel.items[panel.focus][0]);else return select(n);
+    refresh();
+  }
+  // Khung hình đẹp nhất của lượt vừa chơi, đóng thêm dòng khoe điểm.
+  function drawHighlight(){
+    E.off(0,0);E.buf.set(G.highlight);
+    E.rect(0,0,62,14,'#000');
+    const c=stories[n].color,y=262;
+    E.rect(0,y,180,58,'#090d1f');E.rect(0,y,180,1.5,c);
+    E.center('KHOẢNH KHẮC CỦA BẠN',90,y+6,'#fff6df');
+    E.textC((studio.state.name?studio.state.name+'  /  ':'')+'ĐIỂM '+Math.max(E.score||0,G.s?.score||0),90,y+22,'#ffd46e');
+    E.textC('HẺM 7 AVENJER  /  '+G.title,90,y+41,c);
+  }
+  function savePhoto(){
+    if(poster){
+      studio.draw(0);
+      return exportPhoto(E.buf.slice(),'hem7-poster-'+Date.now()%1e6+'.png');
+    }
+    const id=gallery>=0?gallery:G.moment();
+    const raw=E.buf.slice();
+    raw.set(cleanTop);
+    if(id>=0)raw.set(cleanBottom,raw.length-cleanBottom.length);
+    exportPhoto(raw,'hem7-'+n+'-'+(id<0?'tran-'+E.frame:'anh-'+(id+1))+'.png');
+  }
+  function exportPhoto(raw,name){
+    try{
+      const source=document.createElement('canvas'),full=document.createElement('canvas');
+      source.width=E.W;source.height=E.H;
+      const paint=source.getContext('2d'),data=paint.createImageData(E.W,E.H);
+      data.data.set(new Uint8ClampedArray(raw.buffer));paint.putImageData(data,0,0);
+      full.width=E.W*3;full.height=E.H*3;
+      const out=full.getContext('2d');
+      out.imageSmoothingEnabled=false;out.drawImage(source,0,0,full.width,full.height);
+      const link=document.createElement('a');
+      link.download=name;
+      link.href=full.toDataURL('image/png');link.click();
+      notice='ĐÃ TẠO ẢNH PNG';E.sfx('coin');
+    }catch{notice='CHỤP MÀN HÌNH ĐỂ LƯU';}
+    noticeUntil=performance.now()+1500;
+    speak(notice);
+  }
   function refresh(){
-    if(mode==='menu')ui.menu(motion,cleared,muted);
+    if(poster){
+      studio.draw(motion);ui.poster(studio.cast[studio.state.who].c);
+    }else if(gallery>=0){
+      if(G.frames[gallery])G.drawPhoto(gallery);else drawHighlight();
+      remember();ui.photos(gallery,muted,album());
+    }else if(mode==='menu')ui.menu(motion,cleared,muted,!muted&&E.audioBlocked());
     else if(panel)ui.modal(panel,motion,muted);
-    else ui.hud(muted);
+    else {remember();ui.hud(muted);}
+    if(performance.now()<noticeUntil)ui.toast(notice);
     present();
   }
   function select(id){
     n=id;G.select(n);E.loadBest();
-    speak((n===6?'Bản gốc':'Truyện '+n)+'. '+G.title+'. '+stories[n].hook+' Dùng phím mũi tên để chọn, Enter để chơi.');
+    E.prepareMusic([1]);
+    if(mode==='menu'){E.volume(.29);E.stageMusic(1);if(motion)E.sfx('talk');}
+    speak((n===6?'Bản gốc':'Truyện '+place(n))+'. '+G.title+'. '+stories[n].hook+' Dùng phím mũi tên để chọn, Enter để chơi.');
     refresh();
   }
   function home(){
-    release();E.music(false);E.holdAudio(false);E.mode='title';
+    release();E.mode='title';
     mode='menu';panel=null;select(n);
   }
   E.input=()=>{
     const inp={l:keys.has('ArrowLeft')||keys.has('KeyA'),r:keys.has('ArrowRight')||keys.has('KeyD'),
-      ap:action,pdown:finger!==null,px:x};
-    action=false;return inp;
+      ap:action,swapTo:pick,pdown:finger!==null,px:x};
+    action=false;pick=undefined;return inp;
   };
+  function openPoster(){
+    release();poster=true;noticeUntil=0;
+    speak('Xưởng poster. Trái, phải đổi người. Lên, xuống đổi nền. C đổi câu, D đổi danh hiệu, V tự viết, T ký tên, R trộn, S lưu ảnh, Esc đóng.');
+    refresh();
+  }
+  function closePoster(){
+    poster=false;noticeUntil=0;
+    if(panel)speak(panel.items[panel.focus][0]);else return select(n);
+    refresh();
+  }
+  function ask(kind){
+    if(typeof window.prompt!=='function')return;
+    const v=kind==='name'?window.prompt('Ký tên lên poster (tối đa 14 chữ):',studio.state.name):window.prompt('Viết câu của bạn (tối đa 60 chữ):',studio.state.own||studio.state.draft);
+    keys.clear();
+    if(v===null||v===undefined)return;
+    if(kind==='name')studio.setName(v);else studio.setQuote(v);
+  }
+  function tapPoster(u,v){
+    if(v>=303){
+      if(u<41)studio.shuffle();else if(u<86)ask('name');else if(u<149)return savePhoto();else return closePoster();
+    }else if(v<80)studio.rank();
+    else if(v<232)u<56&&v>205?studio.sky():studio.who();
+    else if(v<284){
+      // Chạm vào câu tự viết là để sửa. Chỉ nút Đổi câu mới thay bằng câu có sẵn.
+      if(v<248?u>132:studio.state.own)ask('quote');else studio.quote();
+    }
+    else ask('name');
+    E.sfx('swap');refresh();
+  }
   function start(retry=false){
     release();if(!retry)G.select(n);
-    mode='game';panel=null;lastPhase='';E.mode='play';E.theme();E.reset();E.prepareMusic([4]);
+    mode='game';panel=null;lastPhase='';E.mode='play';E.reset();E.prepareMusic([2,3,4]);
     sync();G.draw(E);refresh();
   }
   function dialog(kind,items){
-    release();E.holdAudio(true);mode=kind;panel={kind,items,focus:0};
+    release();E.volume(kind==='pause'?.15:.26);mode=kind;panel={kind,items,focus:0};
     speak((kind==='pause'?'Tạm dừng':kind==='won'?G.winText:'Mất sóng')+'. '+items[0][0]);
     refresh();
   }
   function resume(){
-    release();mode='game';panel=null;E.holdAudio(false);
+    release();mode='game';panel=null;E.volume(G.s.phase==='play'||G.s.phase==='intro'?.45:.25);
     lastPhase='';sync();G.draw(E);refresh();
   }
   function pause(){
@@ -51,20 +145,25 @@
     if(mode!=='game'||E.dead)return;
     dialog('pause',[['Tiếp tục',resume],['Chơi từ đầu',()=>start()],['Về chọn truyện',home]]);
   }
-  function toggle(){
-    muted=E.toggleMute();refresh();
+  function toggle(blocked){
+    if(muted||!blocked)muted=E.toggleMute();
+    if(!muted)E.sfx('coin');
+    if(mode==='game')G.draw(E);
+    refresh();
   }
   E.results=()=>{
     if(E.won){cleared.add(n);try{localStorage.setItem('h7-clear-'+n,'1');}catch{}}
     const items=E.won?[
-      [n===5?'Về chọn truyện':n===6?'Chơi năm truyện':'Truyện tiếp theo',()=>{if(n===5)home();else{select(n===6?1:n+1);start();}}],
+      [n===7?'Về chọn truyện':n===6?'Chơi sáu truyện':'Truyện tiếp theo',()=>{if(n===7)home();else{select(n===6?1:order[place(n)]);start();}}],
+      ['Làm poster khoe',openPoster],
       ['Chơi lại từ đầu',()=>start()]
     ]:[['Thử lại màn '+G.s.st.stage,()=>start(true)],['Chơi từ đầu',()=>start()]];
-    if(n!==5||!E.won)items.push(['Về chọn truyện',home]);
-    E.music(false);dialog(E.won?'won':'lost',items);
+    if(E.won)items.push([G.highlight?'Khoảnh khắc của bạn':'Xem lại ảnh',()=>showPhoto(G.highlight?album()-1:0)]);
+    if(n!==7||!E.won)items.push(['Về chọn truyện',home]);
+    E.sfx(E.won?'wifi':'hurt');dialog(E.won?'won':'lost',items);
   };
   function skip(){
-    if(mode!=='game'||E.dead||G.s.phase!=='cut')return;
+    if(mode!=='game'||E.dead||(G.s.phase!=='cut'&&G.s.phase!=='cinema'))return;
     release();G.skip();sync();G.draw(E);refresh();
   }
   window.addEventListener('keydown',e=>{
@@ -74,11 +173,31 @@
     const shift=k==='ArrowUp'||k==='ArrowLeft'?-1:k==='ArrowDown'||k==='ArrowRight'?1:0;
     if(shift||go)e.preventDefault();
     if(e.repeat)return;
-    if(k==='KeyM')return toggle();
+    const blocked=E.audioBlocked();E.theme();
+    if(k==='KeyM')return toggle(blocked);
+    if(poster){
+      if(k==='ArrowLeft'||k==='ArrowRight'){for(let i=k==='ArrowLeft'?studio.cast.length-1:1;i--;)studio.who();}
+      else if(shift)studio.sky();
+      else if(k==='KeyC')studio.quote();else if(k==='KeyD')studio.rank();else if(k==='KeyR')studio.shuffle();
+      else if(k==='KeyV')ask('quote');else if(k==='KeyT')ask('name');
+      else if(k==='KeyS'||go)return savePhoto();
+      else if(k==='Escape'||k==='KeyP')return closePoster();
+      return refresh();
+    }
+    if(gallery>=0){
+      if(shift)return showPhoto(gallery+shift);
+      if(k==='KeyS'||go)return savePhoto();
+      if(k==='Escape'||k==='KeyP')closePhotos();
+      return;
+    }
+    if(k==='KeyS'&&mode==='game'&&!E.dead&&(G.s.phase==='play'||G.moment()>=0))return savePhoto();
     if(k==='Escape'||k==='KeyP')return pause();
     if(mode==='menu'){
-      if(shift)select(n===6?(shift>0?1:5):(n-1+shift+5)%5+1);
-      if(/^Digit[1-6]$/.test(k))select(Number(k.slice(-1)));
+      if(k==='KeyG'&&cleared.has(n))return showPhoto(0);
+      if(k==='KeyO')return openPoster();
+      if(shift)select(n===6?(shift>0?1:7):order[(place(n)-1+shift+6)%6]);
+      if(/^Digit[1-6]$/.test(k))select(order[Number(k.slice(-1))-1]);
+      if(k==='Digit7'||k==='Digit0')select(6);
       if(go)start();
       return;
     }
@@ -93,6 +212,7 @@
     }
     if(E.dead)return;
     if(k==='KeyF')return skip();
+    if(G.s.phase==='play'&&/^Digit[1-4]$/.test(k)){pick=Number(k.slice(-1))-1;return;}
     keys.add(k);if(go)action=true;
   });
   window.addEventListener('keyup',e=>keys.delete(e.code));
@@ -102,45 +222,65 @@
   }
   cv.addEventListener('pointerdown',e=>{
     e.preventDefault();
-    const [u,v]=point(e);
+    const [u,v]=point(e),blocked=E.audioBlocked();E.theme();
+    if(poster)return tapPoster(u,v);
+    if(gallery>=0){
+      if(v<21&&u>132)return u>=158?closePhotos():toggle(blocked);
+      if(v>=294&&u>=48&&u<132)return savePhoto();
+      return showPhoto(gallery+(u<90?-1:1));
+    }
     if(mode==='menu'){
+      if(cleared.has(n)&&u>=52&&u<148&&v>=29&&v<55&&!blocked)return showPhoto(0);
       if(u<52&&v>=29&&v<55)return select(n===6?1:6);
-      if(u>=150&&v>=29&&v<55)return toggle();
+      if(u>=150&&v>=29&&v<55)return toggle(blocked);
       if(n===6&&v>=244&&v<282)return select(1);
       if(n!==6&&v>=188&&v<284){
-        const id=Math.min(5,Math.floor((v-188)/19)+1);
+        const id=order[Math.min(5,Math.floor((v-188)/16))];
         if(id===n)start();else select(id);
-      }else if(v>=284)start();
+      }else if(v>=284)n!==6&&u>=122?openPoster():start();
       return;
     }
     if(panel){
-      if(u>=132&&v<42)return toggle();
-      const i=Math.floor((v-184)/30);
+      if(u>=132&&v<42)return toggle(blocked);
+      const tight=panel.items.length>4,i=Math.floor((v-(tight?178:184))/(tight?25:30));
       if(u>=6&&u<174&&i>=0&&i<panel.items.length)panel.items[i][1]();
       return;
     }
     if(E.dead)return;
-    if(v<20&&u>=134)return u>=158?pause():toggle();
-    if(G.s.phase==='cut'&&u<=56&&v>=295)return skip();
+    if(v<20&&u>=134)return u>=158?pause():toggle(blocked);
+    if(G.s.phase==='play'&&v<20&&u>=46&&u<69)return savePhoto();
+    if(G.s.phase==='cinema'){if(v>=295&&u<=56)skip();else action=true;return;}
+    if(G.s.phase==='cut'&&v>=295){
+      if(u<=56)return skip();
+      if(G.moment()>=0&&u<126)return savePhoto();
+    }
     if(G.s.phase==='cut'||G.s.phase==='return'||G.s.phase==='intro'||v<160){
       action=true;return;
+    }
+    if(v>=301&&u<109&&G.s.phase==='play'&&!(n===1&&G.s.st.stage===4)){
+      pick=Math.min(3,Math.max(0,Math.floor((u-4)/26)));return;
     }
     if(finger!==null)return;
     finger=e.pointerId;x=u;cv.setPointerCapture?.(finger);
   });
+  cv.addEventListener('pointerup',()=>{if(E.audioBlocked())E.theme();});
   cv.addEventListener('pointermove',e=>{if(e.pointerId===finger)x=point(e)[0];});
   for(const event of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(event,e=>{
     if(e.pointerId===finger)finger=null;
   });
   function lostFocus(){release();if(mode==='game'&&!E.dead)pause();}
   window.addEventListener('blur',lostFocus);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)lostFocus();});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)lostFocus();
+    E.holdAudio(!!document.hidden);
+    if(!document.hidden)E.theme();
+  });
   function sync(){
     const s=G.s,mark=s.phase+'/'+s.step+'/'+s.li;
     if(lastPhase===mark)return;
-    lastPhase=mark;
+    lastPhase=mark;noticeUntil=0;
     if(s.phase!=='play')finger=null;
-    speak(s.phase==='cut'?s.lines[s.li][1]:G.title+'. '+s.st.goal);
+    speak(s.phase==='cinema'?'Đoạn mở màn. Phím F để bỏ qua.':s.phase==='cut'?s.lines[s.li][1]:G.title+'. '+s.st.goal);
   }
   let last=performance.now(),acc=0,paint=0;
   function loop(now){
@@ -154,5 +294,5 @@
     }
     requestAnimationFrame(loop);
   }
-  select(n);requestAnimationFrame(loop);E.prepareMusic([1,2,3]);
+  E.holdAudio(!!document.hidden);select(n);requestAnimationFrame(loop);E.theme(false);E.prepareMusic([1,2,3]);
 })(globalThis.E,globalThis.H7,globalThis.H7_START);

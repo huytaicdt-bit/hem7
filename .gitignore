@@ -1,0 +1,5 @@
+# Video nặng (bản điện ảnh vượt giới hạn 100 MB mỗi tệp của GitHub), dựng lại bằng trailer/ và series/trailer.cjs
+*.mp4
+# Gói phát hành, có kèm video
+hem7-6-truyen.zip
+__pycache__/

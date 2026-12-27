@@ -118,6 +118,76 @@ globalThis.H7City=function(E,story,ep){
       oval(x,h+3,1.2,1.6,c);pt(x-.5,h+2.5,lit);
     }
   }
+  // Cả một khu phố bên kia khe nứt. Vẽ một lần rồi lật từng hàng điểm ảnh.
+  const storm=['','#ff715c','#40fbd5','#4bdbff','#ff944d','#69e4eb','#ff639d','#ff7a3d'][ep];
+  function otherSide(){
+    const before=E.buf.slice(),rng=E.rng(941+ep);
+    E.grad(0,184,[ink,M(ink,storm,.28),M('#46184f',storm,.63),'#211738']);
+    for(let i=0;i<73;i++)pt(rng.int(0,179),rng.int(0,132),M(storm,lit,.5));
+    const cx=ep%2?32:144;
+    glow(cx,94,56,56,storm,.5);
+    for(let y=-24;y<=24;y++){
+      const w=Math.sqrt(576-y*y);
+      if(y<5||y%4!==0)r(cx-w,y+94,w*2,1,M(storm,lit,(24-y)/52));
+    }
+    skyline(163,rng,storm);
+    for(let i=0;i<9;i++){
+      const x=i*22-4,y=rng.int(117,155);
+      r(x,y,19,176-y,'#171333');r(x-1,y,21,2,M(ink,storm,.49));
+      r(x,y+2,2,164-y,M(ink,storm,.24));
+      if(i%3===1){L(x+6,y,x+6,y-13,'#221a3e');r(x+4,y-10,7,1,ink);dot(x+6,y-13,lit);}
+      for(let j=y+5;j<162;j+=7){
+        for(let k=4;k<=14;k+=5)r(x+k,j,3,4,rng.chance(.5)?M(storm,lit,.22):M(ink,storm,.33));
+        r(x,j+4,20,1,'#0b0a20');
+      }
+    }
+    const sky=E.buf.slice(0,368*E.W);
+    E.buf.set(before);return sky;
+  }
+  let twin=null;
+  const roofY=new Float32Array(181);
+  const reflected=[1,.39].map(scale=>Int32Array.from({length:420},(_,y)=>
+    Math.max(0,332-Math.floor(y/scale))*E.W));
+  function collision(f,mini=false){
+    if(!twin)twin=otherSide();
+    const s=E.game.s,peak=!mini&&s?.boss?.raged,
+          depth=mini?0:Math.min(3,s?.st?.stage||1),
+          t=f*(peak?1.5:1),shift=(Math.sin(t/127)*17)|0;
+    const high=mini?34:69+depth*10+(peak?13:0);
+    const lean=ep%2?1:-1,scale=mini?.38:1;
+    // Mép vỡ tiến xuống khi trùm nổi giận. Mặt phố ngược trượt theo chiều riêng.
+    const {buf,W}=E,rows=reflected[mini?1:0];
+    for(let x=0;x<=180;x++)roofY[x]=high+scale*(lean*(90-x)*.45+Math.sin(t/90)*9+
+      Math.sin(x*.09+t*.018)*6+Math.sin(x*.28-t*.023)*3+Math.sin(x*.71+t*.014)*1.7);
+    const seam=x=>roofY[x|0];
+    for(let j=0;j<180;j++){
+      const y=seam(j),n=Math.floor(y*2);
+      // Cắt theo cột để hai đô thị có đường chân trời độc lập.
+      const xx=((j+shift+180)%180)*2;
+      for(let row=mini?18:0;row<n;row++){
+        const source=rows[row]+xx;
+        const dest=row*W+j*2;
+        buf[dest]=twin[source];buf[dest+1]=twin[source+1];
+      }
+    }
+    for(let x=0;x<180;x+=13)glow(x,seam(x),18,mini?6:12,storm,.27);
+    for(let x=0;x<180;x++){
+      const y=seam(x),h=Math.max(1,Math.abs(y-seam(x+1)));
+      r(x,y-1,1,h+1.5,storm);
+      r(x,y,1,h,'#fff3e1');
+      if((x+Math.floor(t/2))%53<16)pt(x,y+3,storm);
+      if(x%37===16){
+        const dir=x%2?1:-1;
+        L(x,y,x+6,y+9*dir,storm);L(x+6,y+9*dir,x+4,y+10*dir,storm);
+        L(x+4,y+10*dir,x+11,y+16*dir,storm);
+      }
+    }
+    for(let j=0;j<24;j++){
+      const x=(j*71+t*.07)%180,p=(j*47+t*.36)%43,y=seam(x)+(j%2?1:-1)*p*scale;
+      const c=M(j%3?storm:lit,ink,p/52);
+      r(x,y,1+j%3,1,c);if(j%4===1)r(x+1,y-1,1,3,c);
+    }
+  }
   function base(sky){
     const dawn=sky==='dawn',cols=dawn?['#201441','#ac4c70','#f59070','#ffca8a']:story.sky;
     const rng=E.rng(528+ep);
@@ -141,6 +211,8 @@ globalThis.H7City=function(E,story,ep){
       if(!cache.has(key)){
         E.off(0,0);base(sky);cache.set(key,E.buf.slice());
       }else E.buf.set(cache.get(key));
+      E.off(0,0);
+      if(sky!=='dawn')collision(f);
       E.off(E.shx||0,E.shy||0);
       for(let i=0;i<17;i++){
         const x=(53*i+17)%180,y=(i*29)%139+20;
@@ -148,6 +220,7 @@ globalThis.H7City=function(E,story,ep){
       }
       for(let i=0;i<8;i++)r((i*47+f*.05)%180,284+(i*7)%14,2+.5*i,.5,'#49546c');
     },
+    border(x){return roofY[Math.max(0,Math.min(179,x|0))];},
     street(y){homes(y,true);},
     banner(t){
       E.off(0,0);
@@ -155,7 +228,7 @@ globalThis.H7City=function(E,story,ep){
       for(let i=0;i<50;i++)pt((i*37+53)%180,12+(i*19)%65,i%9===0?lit:'#a5adc7');
       moon(136,42,20,false);
       for(let i=0;i<4;i++)haze((i*41+t*.065)%224-40,43+i*5,25,M(story.sky[1],story.sky[2],.37));
-      skyline(98,E.rng(4433+ep),story.sky[2]);homes(126,true);wires(126,true);
+      skyline(98,E.rng(4433+ep),story.sky[2]);collision(t,true);homes(126,true);wires(126,true);
       glow(89,104,90,37,a,.14);
     }
   };
