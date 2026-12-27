@@ -3,7 +3,10 @@ const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const load=file=>fs.readFileSync(path.join(__dirname,file),'utf8');
 const shell=load('shell.html');
-const scripts=['engine','bots','atlas','heroes','cinema','city','stories','classic','finale','art','interface','poster','game','player'].map(p=>load(p+'.js')).join('\n');
+const modules=['engine','bots','atlas','heroes','cinema','city','stories','classic','finale','art','interface','poster','memes','game'].map(p=>load(p+'.js')).join('\n');
+const scripts=modules+'\n'+load('player.js');
+const preview=load('meme-preview.html').replace('{{CODE}}',()=>modules);
+fs.writeFileSync(path.join(root,'xem-meme.html'),preview);
 require('./stories.js');require('./classic.js');require('./finale.js');
 // Trang chủ mở sẵn truyện mới nhất.
 const HOME=7;

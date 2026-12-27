@@ -1,6 +1,6 @@
 // Chạy mọi bài kiểm tra song song, mỗi truyện một tiến trình nên xong nhanh hơn chạy lần lượt.
 const {spawn}=require('node:child_process'),path=require('node:path'),os=require('node:os');
-const jobs=[...[1,2,3,4,5,6,7].map(i=>['test.cjs','--full','--only='+i]),...['1,2','3,4','5,6','7'].map(i=>['test-player.cjs','--only='+i]),['test-audio.cjs'],['test-easy.cjs'],['test-poster.cjs'],['test-music.cjs']];
+const jobs=[...[1,2,3,4,5,6,7].map(i=>['test.cjs','--full','--only='+i]),...['1,2','3,4','5,6','7'].map(i=>['test-player.cjs','--only='+i]),['test-audio.cjs'],['test-easy.cjs'],['test-poster.cjs'],['test-music.cjs'],['test-memes.cjs']];
 let failed=0,running=0;const t0=Date.now(),limit=Math.max(2,Math.min(6,os.cpus().length-1));
 function next(){
   while(running<limit&&jobs.length){

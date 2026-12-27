@@ -21,6 +21,13 @@ globalThis.H7Heroes=function(E,{paint,heads}){
   };
   // Mỗi dáng: cổ, hông, [khuỷu, bàn tay] sau/trước, [gối, bàn chân] sau/trước, nét mặt.
   const poses={
+    // Màn ăn mừng và các phản ứng. Hai tay để trống cho đạo cụ riêng.
+    dap:  {n:[24,30],h:[24,39],ab:[[13,34],[8,38]],af:[[35,34],[40,38]],lb:[[16,41],[12,44]],lf:[[32,41],[36,44]],m:'shout',free:true},
+    xoay: {n:[24,26],h:[24,35],ab:[[14,25],[12,17]],af:[[34,25],[36,17]],lb:[[20,38],[17,40]],lf:[[27,38],[31,40]],free:true},
+    gio:  {n:[24,28],h:[24,38],ab:[[12,28],[9,20]],af:[[36,28],[39,20]],lb:[[19,41],[17,44]],lf:[[29,41],[31,44]],free:true},
+    tuc:  {n:[24,27],h:[24,37],ab:[[13,32],[11,26]],af:[[35,32],[37,26]],lb:[[17,41],[15,44]],lf:[[31,41],[33,44]],m:'angry',free:true},
+    che:  {n:[24,30],h:[24,39],ab:[[15,34],[16,39]],af:[[34,32],[25,24]],lb:[[20,41],[18,44]],lf:[[28,41],[30,44]],m:'tired',free:true},
+    cui:  {n:[26,31],h:[23,39],ab:[[15,34],[19,34]],af:[[33,34],[25,34]],lb:[[19,41],[17,44]],lf:[[27,41],[30,44]],m:'tired',free:true},
     dung: {n:[24,28],h:[24,38],ab:[[15,32],[15.5,37]],af:[[33,32],[32.5,37]],lb:[[20.5,41],[19.5,44]],lf:[[27.5,41],[28.5,44]]},
     chay1:{n:[26,28],h:[23,37.5],ab:[[17,31],[21,35.5]],af:[[34,32],[37,27]],lb:[[18,40],[12.5,40.5]],lf:[[30,38.5],[33,44]]},
     chay2:{n:[26,26.5],h:[24,36.5],ab:[[18,31.5],[18,36]],af:[[33,31.5],[34,36]],lb:[[22,41],[18,42.5]],lf:[[28,41],[27,45]]},
@@ -102,10 +109,14 @@ globalThis.H7Heroes=function(E,{paint,heads}){
       limb(t,[q.h[0]-2.6,q.h[1]],...q.lb,2.05,look[1]);boot(t,q.lb[1],look[2]);
       limb(t,[q.h[0]+2.6,q.h[1]],...q.lf,2.15,look[1]);boot(t,q.lf[1],look[2]);
       torso(t,id,q,look[0]);
-      if(id===2&&name!=='danh'&&name!=='nem'&&name!=='nhay')prop[2](t,[q.af[1][0]-3,q.af[1][1]]);
-      heads[id].front(head,blink,q.m);
+      if(!q.free&&id===2&&name!=='danh'&&name!=='nem'&&name!=='nhay')prop[2](t,[q.af[1][0]-3,q.af[1][1]]);
+      if(name==='xoay'&&id===1){
+        heads[id].back(head);
+        head.l(7,6,16,6,'#8b4188',1.5);
+        scarf(t,q.n,1,-1);
+      }else heads[id].front(head,blink,q.m);
       if(id===4){t.l(q.n[0]+1,q.n[1]-2.6,q.n[0]+4.4,q.n[1]-2.4,gold,1.3);t.r(q.n[0]+4,q.n[1]-3.6,2.2,2,sun);}
-      if(id!==2||name==='danh'||name==='nem'||name==='nhay')prop[id]?.(t,q.af[1]);
+      if(!q.free&&(id!==2||name==='danh'||name==='nem'||name==='nhay'))prop[id]?.(t,q.af[1]);
       limb(t,[q.n[0]+5.8,q.n[1]+1.7],...q.af,2.05,look[0]);fist(t,q.af[1]);
     },id);
   }
@@ -151,7 +162,7 @@ globalThis.H7Heroes=function(E,{paint,heads}){
   // act(1..4, dáng, 0 = Hẻm 7, 1 = Hẻm 7/1)
   const act=(id,name='dung',side=0)=>{
     const key=id+name+side;
-    if(!cache.has(key))cache.set(key,id===3?bike(name,side):draw(id,name,side));
+    if(!cache.has(key))cache.set(key,id===3&&!poses[name].free?bike(name,side):draw(id,name,side));
     return cache.get(key);
   };
   // Vẽ theo bàn chân: (x, y) là điểm chạm đất, k là độ phóng.

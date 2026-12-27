@@ -31,10 +31,13 @@
   function wifiIcon(x, y, n, c, off) { for (let i = 0; i < 4; i++) { const h = 2 + i * 2; E.rect(x + i * 4, y + 8 - h, 3, h, i < n ? c : off); } }
 
   Object.assign(ART,{CINE,KINDS,HEROES});
+  const memes=globalThis.H7Memes(E,ART);
   const G = {
+    memes,
     kit:ART,
     song: { seed: 707, bpm: 150, key: 50, mode: 'minor', prog: [0, 5, 3, 4], bars: 8, busy: 0.3, kick2: true },
     sfx: {
+      ...memes.sounds,
       bop: { w: 'noise', f: [1800, 300], d: 0.12, v: 0.4 }, dep: { w: 'sq', f: [300, 900], d: 0.12, v: 0.12, duty: 0.25 },
       xoi: { w: 'tri', f: [700, 400], d: 0.06, v: 0.2 }, bip: { w: 'sq', f: [880], d: 0.05, v: 0.07, duty: 0.5 },
       tuyt: { w: 'sq', f: [2200, 2600], d: 0.3, v: 0.12, duty: 0.5, arp: [0, 1, 0, 1], ar: 30 }, swap: { w: 'sq', f: [520], d: 0.18, v: 0.16, arp: [0, 7, 12], ar: 20 },
@@ -69,12 +72,18 @@
     enter(i){
       const s=this.s,F=FLOW[i];
       if(!F){
-        // Hết truyện: giữ nguyên bức ảnh cuối tới khi bảng điểm hiện ra.
+        // Đợi hết cả cảnh sau danh đề mới ăn mừng.
+        if(s.phase!=='party'){
+          s.phase='party';s.t=0;E.pops=[];E.parts=[];
+          memes.start(s,'party');
+          return;
+        }
         if(s.lines)s.li=Math.min(s.li,s.lines.length-1);
         CHECKPOINT=0;
         E.over(s.score,true);
         return;
       }
+      s.reaction=null;s.cooldown=0;s.combo=0;s.lastKill=-200;
       s.step=i;s.t=0;E.parts=[];E.pops=[];E.flashT=0;E.shakeT=0;
       if(i===0&&story.cinema){s.phase='cinema';s.lines=F.lines;s.li=0;s.lt=0;E.volume(.33);return;}
       if(F.lines) return this.cut(F.lines);
@@ -105,13 +114,25 @@
     },
     skip(){
       const s=this.s;
+      if(!E.dead&&(s.phase==='party'||this.celebrating()))return this.enter(s.step+1);
       if(s.phase==='cinema'&&!E.dead)return this.cut(s.lines);
       if(s.phase!=='cut'||E.dead)return;
       if(s.step===-1){s.phase='return';s.t=0;return;}
       this.enter(s.step+1);
     },
+    celebrating(){
+      const s=this.s;
+      return s.phase==='play'&&s.done&&s.st.stage<=2;
+    },
     update(E,inp){
-      const s=this.s; if(E.dead)return; s.t++;
+      const s=this.s;
+      if(s.reaction&&!E.won)memes.tick(s);
+      if(E.dead)return;
+      s.t++;
+      if(s.phase==='party'){
+        if(s.t>=memes.clips.party.duration||inp.ap)this.skip();
+        return;
+      }
       if(s.phase==='cut'){
         const line=s.lines[s.li][1]; s.lt++;
         if(s.lt<line.length && s.lt%5===0 && line[s.lt]!==' ')E.sfx('talk');
@@ -187,6 +208,11 @@
       s.done=s.t; s.score+=500+s.bars*100; s.eb=[]; s.en=[]; s.stamps=[];s.coins=[];s.sh=[];
       s.swapT=0;s.ult=0;s.taunt=null;
       E.pops=[];
+      s.reaction=null;
+      if(s.st.stage<=2){
+        memes.start(s,['siu','cook','drift'][s.h]);
+        return;
+      }
       if(ep===1&&s.st.stage===4){E.volume(.15);return;}
       if(s.st.stage===3){E.sfx('big');E.shake(4,24);E.flash(4);s.score+=500;}
       else E.sfx('wifi');
@@ -205,7 +231,7 @@
       }else if(s.beat>1&&++s.charge>=225){
         s.charge=0; s.bars--; s.delay=35;
         E.shake(3,20);E.sfx('hurt');E.pop('LỠ NHỊP!',90,135,'#ff6565',2);
-        if(!s.bars)E.over(s.score);
+        if(!s.bars){memes.lose(s);E.over(s.score);}
       }
     },
     drops(){
@@ -235,12 +261,13 @@
           E.pop(ep===2?['','7','/','1'][s.money]:ep===5?s.money+'/8':'+'+c.v+(ep===4?'K':ep===7?'%':''),c.x,225,story.color);
         }
       }
+      const target=ep===2?3:ep===5?8:ep===7?100:300;
+      if(s.coins.some(c=>!c.got&&c.y>=288&&s.money>0&&s.money+c.v>=target))memes.react(s,'rain');
       s.coins=s.coins.filter(c=>!c.got&&c.y<288);
       if(s.magnet)s.magnet--;
       for(const q of s.stamps){q.x+=q.vx;q.y+=q.vy;}
-      const target=ep===2?3:ep===5?8:ep===7?100:300;
       if(s.money<target)return false;
-      s.money=target; E.pops=[];s.coins=[];s.stamps=[];s.sh=[];
+      s.money=target; E.pops=[];s.coins=[];s.stamps=[];s.sh=[];s.reaction=null;
       if(ep===3){s.phase='viewer';s.t=0;E.sfx('alarm');E.volume(.21);}
       else if(ep===5)this.choice();
       else this.stageWin();
@@ -249,10 +276,13 @@
     play(E, inp) {
       const s=this.s,R=E.R,st=s.st.stage;
       if(s.done){
-        if(s.t-s.done>(st===3?88:65))this.enter(s.step+1);
+        if(this.celebrating()){
+          if(!s.reaction||inp.ap)this.skip();
+        }else if(s.t-s.done>(st===3?88:65))this.enter(s.step+1);
         return;
       }
       if(st===4&&ep===1)return this.relay(inp);
+      if(s.cooldown)s.cooldown--;
       if(s.warning)s.warning--;
       if(s.bonus)s.bonus--;
       this.clues();
@@ -319,7 +349,7 @@
             } else if (b.k === 'tuyt') b.hitset.push(e);
             else if (b.k === 'dep') { b.back = true; b.vy = -1; E.sfx('bop'); E.pop('BỐP!', e.x, e.y - 8, '#ffee55'); } else b.gone = true;
             if (e.hp <= 0) {
-              s.score+=D.pts;s.kills++;E.sfx(e.k==='trau'?'big':'boom');E.burst(e.x,e.y,e.k==='bo'?12:26,D.col,2.2);
+              s.score+=D.pts;s.kills++;memes.kill(s,b.k);E.sfx(e.k==='trau'?'big':'boom');E.burst(e.x,e.y,e.k==='bo'?12:26,D.col,2.2);
               if(e.k==='trau'){E.shake(3,14);E.pop('TRÂU SẬP!',e.x,e.y-16,'#ffd46e',2);}
             }
           }
@@ -397,7 +427,10 @@
             else this.swarm(cx,cy,1.3,18,30);
           }
           if (rage && B.t % 217 === 30) { for (let i = 0; i < 9; i++) { const a = 0.35 + i / 8 * 2.44; s.eb.push({ x: cx, y: cy, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 1.4 }); } E.sfx('shot404'); }
-          if (B.t % 200 === 10) s.taunt = { s: R.pick(story.taunts), l: 80 };
+          if (B.t % 200 === 10) {
+            s.taunt = { s: R.pick(story.taunts), l: 80 };
+            if(s.h===0)memes.react(s,'ask');
+          }
           if (rage && !B.raged) { B.raged = true; E.pop('NỔI ĐIÊN!', 90, 110, '#ff4a4a', 2); E.sfx('alarm'); s.taunt = { s: story.taunts[0], l: 90 }; }
         }
       }
@@ -424,9 +457,11 @@
           E.sfx('big');E.flash(4);E.shake(5,24);
           B.hp-=50;B.hit=20;s.score+=100;
           if(B.hp<=0){this.stageWin();return;}
+          memes.start(s,'cinema');
         }
         if(s.ult>112)s.ult=0;
       }
+      if(B)memes.boss(s,B);
       // ---- hoá đơn (màn 4) ----
       if(s.bill&&this.collect())return;
       // ---- trúng đòn ----
@@ -446,13 +481,15 @@
         if (s.leak >= 3) { hit = true; s.leak = 0; } // cứ 3 con bọ lọt xuống đường là mất một vạch
         if (hit) {
           if(s.bars===1&&s.shield){
+            memes.start(s,'respect');
             s.shield=false;s.inv=210;s.eb=[];s.stamps=[];s.en=[];
             E.pop('HẺM ĐỠ GIÙM!',90,210,'#7cfff4',2);E.sfx('wifi');
             E.burst(s.x,hy,25,['#7cfff4','#fff'],2);
           }else{
           s.bars--; s.inv = 166; E.sfx('hurt'); E.shake(5, 20); E.flash(3); E.burst(s.x, hy, 24, ['#40e0ff', '#fff', H.col], 3);
           E.pop(s.bars > 0 ? 'MẤT 1 VẠCH!' : (ep===7?'SẬP NGUỒN!':'MẤT SÓNG!'), s.x, hy - 30, '#ff6a6a');
-          if (s.bars <= 0) { E.sfx('big'); E.over(s.score); }
+          if (s.bars <= 0) { E.sfx('big'); memes.lose(s); E.over(s.score); }
+          else memes.hurt(s);
           }
         }
       }
@@ -474,6 +511,10 @@
     draw(E) {
       const s = this.s, f = E.frame;
       E.off(E.shx, E.shy);
+      if(s.phase==='party'||this.celebrating()||(E.dead&&!E.won&&s.reaction)){
+        const a=s.reaction;
+        return memes.draw(a.id,a.age,a.hero,a.line);
+      }
       if(s.phase==='cinema')return void CINE.play(Math.min(s.t,CINE.length-1));
       if(s.phase==='cut')return this.drawCut();
       if(s.phase==='choice'||s.phase==='return'||s.phase==='viewer')return this.drawChoice();
@@ -600,6 +641,7 @@
         E.textC(H.name+'  /  '+H.weapon,90,285,H.col);
         E.textC(H.say,90,294,'#fff8df');
       }
+      if(s.reaction&&(!s.ult||s.ult>=78))memes.inset(s);
       // thẻ tên màn
       if (s.phase === 'intro') {
         E.rect(0, 120, 180, 60, '#000'); E.rect(0, 120, 180, 2, '#ffd23f'); E.rect(0, 178, 180, 2, '#ffd23f');

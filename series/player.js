@@ -49,7 +49,7 @@
     const id=gallery>=0?gallery:G.moment();
     const raw=E.buf.slice();
     raw.set(cleanTop);
-    if(id>=0)raw.set(cleanBottom,raw.length-cleanBottom.length);
+    if(id>=0||(!poster&&gallery<0&&celebrating()))raw.set(cleanBottom,raw.length-cleanBottom.length);
     exportPhoto(raw,'hem7-'+n+'-'+(id<0?'tran-'+E.frame:'anh-'+(id+1))+'.png');
   }
   function exportPhoto(raw,name){
@@ -162,8 +162,9 @@
     if(n!==7||!E.won)items.push(['Về chọn truyện',home]);
     E.sfx(E.won?'wifi':'hurt');dialog(E.won?'won':'lost',items);
   };
+  const celebrating=()=>G.s.phase==='party'||G.celebrating();
   function skip(){
-    if(mode!=='game'||E.dead||(G.s.phase!=='cut'&&G.s.phase!=='cinema'))return;
+    if(mode!=='game'||E.dead||(G.s.phase!=='cut'&&G.s.phase!=='cinema'&&!celebrating()))return;
     release();G.skip();sync();G.draw(E);refresh();
   }
   window.addEventListener('keydown',e=>{
@@ -190,7 +191,7 @@
       if(k==='Escape'||k==='KeyP')closePhotos();
       return;
     }
-    if(k==='KeyS'&&mode==='game'&&!E.dead&&(G.s.phase==='play'||G.moment()>=0))return savePhoto();
+    if(k==='KeyS'&&mode==='game'&&!E.dead&&(G.s.phase==='play'||celebrating()||G.moment()>=0))return savePhoto();
     if(k==='Escape'||k==='KeyP')return pause();
     if(mode==='menu'){
       if(k==='KeyG'&&cleared.has(n))return showPhoto(0);
@@ -248,6 +249,7 @@
     }
     if(E.dead)return;
     if(v<20&&u>=134)return u>=158?pause():toggle(blocked);
+    if(celebrating())return v>=295&&u>=59&&u<126?savePhoto():skip();
     if(G.s.phase==='play'&&v<20&&u>=46&&u<69)return savePhoto();
     if(G.s.phase==='cinema'){if(v>=295&&u<=56)skip();else action=true;return;}
     if(G.s.phase==='cut'&&v>=295){
@@ -276,10 +278,11 @@
     if(!document.hidden)E.theme();
   });
   function sync(){
-    const s=G.s,mark=s.phase+'/'+s.step+'/'+s.li;
+    const s=G.s,mark=s.phase+'/'+s.step+'/'+s.li+'/'+!!celebrating();
     if(lastPhase===mark)return;
     lastPhase=mark;noticeUntil=0;
     if(s.phase!=='play')finger=null;
+    if(celebrating())return speak('Ăn mừng. S lưu ảnh. F bỏ qua.');
     speak(s.phase==='cinema'?'Đoạn mở màn. Phím F để bỏ qua.':s.phase==='cut'?s.lines[s.li][1]:G.title+'. '+s.st.goal);
   }
   let last=performance.now(),acc=0,paint=0;

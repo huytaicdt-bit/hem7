@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hẻm 7 Avenjer · Xem 20 meme</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;color:#fff7dc;background:radial-gradient(ellipse at 30% 35%,#2b204b,transparent 60%),#090c1b;font:16px system-ui,sans-serif}
+main{display:grid;grid-template-columns:auto minmax(275px,360px);align-items:center;gap:clamp(24px,5vw,70px);padding:24px}
+canvas{width:min(40vw,360px,49vh);display:block;image-rendering:pixelated;box-shadow:0 0 0 2px #504076,0 15px 50px #06040d}
+h1{font-size:clamp(22px,3vw,32px);line-height:1.2;margin:10px 0 22px}
+label{font-weight:bold;font-size:13px;color:#fbd264;letter-spacing:2px}
+select,button,a{background:#201a39;color:inherit;border:1px solid #544c71;padding:12px 9px;border-radius:8px;font:600 15px system-ui;cursor:pointer}
+select,input{width:100%}
+input{accent-color:#ffdb5b;margin:18px 0;cursor:pointer}
+button:hover,a:hover,select:hover{border-color:#ffdb5b}
+nav{display:flex;gap:8px}
+button{flex:1}
+#play{color:#18152d;background:#ffdb5b;flex:1.45}
+footer{display:flex;gap:8px;margin-top:12px}
+a{display:block;text-decoration:none;color:#70f8d6;flex:1;text-align:center}
+@media(max-width:670px){
+main{width:min(100%,400px);padding:12px 18px;display:flex;flex-direction:column;gap:12px}
+section{width:100%}canvas{width:min(70vw,calc((100dvh - 240px)*.5625));min-width:150px}
+h1{display:none}label{display:block;text-align:center;margin:0 0 8px}
+select,button,a{padding:9px 5px;font-size:14px}input{margin:10px 0}
+}
+</style>
+</head>
+<body>
+<main>
+<canvas id="screen" width="360" height="640" aria-label="Hoạt cảnh Hẻm 7"></canvas>
+<section>
+<label for="list">HẺM 7 AVENJER</label>
+<h1>20 pha ăn mừng<br>và nổi quạu</h1>
+<select id="list"></select>
+<input type="range" min="0" value="0" id="time" aria-label="Tua hoạt cảnh">
+<nav><button id="prev">‹ Trước</button><button id="play">Tạm dừng</button><button id="next">Sau ›</button></nav>
+<footer><button id="sound">Bật tiếng</button><a href="index.html">Chơi game ↗</a></footer>
+</section>
+</main>
+<script>
+{{CODE}}
+</script>
+<script>
+(()=>{
+  const $=id=>document.getElementById(id),G=E.game,M=G.memes;
+  const ctx=$('screen').getContext('2d'),frame=ctx.createImageData(E.W,E.H);
+  const pixels=new Uint8ClampedArray(E.buf.buffer);
+  const list=$('list'),time=$('time'),clips=Object.keys(M.clips);
+  let index=0,t=0,last=performance.now(),audio=false,running=true;
+  G.select(7);
+  for(const [i,id] of clips.entries())list.add(new Option(String(i+1).padStart(2,'0')+'   '+M.clips[id].title,id));
+  function paint(){
+    const id=clips[index];
+    E.frame=t;M.draw(id,t,0);
+    frame.data.set(pixels);ctx.putImageData(frame,0,0);time.value=t;
+  }
+  function toggle(on){
+    running=on;last=performance.now();
+    $('play').textContent=on?'Tạm dừng':'Phát tiếp';
+  }
+  function select(i){
+    index=(i+clips.length)%clips.length;
+    const id=clips[index];
+    list.selectedIndex=index;time.max=M.clips[id].duration-1;
+    $('screen').setAttribute('aria-label',M.clips[id].title);
+    t=0;toggle(true);paint();
+    if(audio)M.cue(id,0);
+  }
+  function loop(now){
+    if(running&&now-last>=1000/60){
+      const count=Math.min(5,Math.floor((now-last)*.06));
+      last=Math.max(now-16,last+count*1000/60);
+      const id=clips[index],d=M.clips[id].duration;
+      for(let i=0;i<count;i++){
+        t=(t+1)%(d+25);
+        if(audio&&t<d)M.cue(id,t);
+      }
+      if(t<d)paint();else if(t-count<d){t=d-1;paint();t=d;}
+    }
+    requestAnimationFrame(loop);
+  }
+  $('play').onclick=()=>toggle(!running);
+  $('next').onclick=()=>select(index+1);$('prev').onclick=()=>select(index-1);
+  $('sound').onclick=()=>{
+    audio=!audio;
+    if(audio)E.theme();
+    E.holdAudio(!audio);
+    $('sound').textContent=audio?'Tắt tiếng':'Bật tiếng';
+    if(audio)select(index);
+  };
+  list.onchange=()=>select(list.selectedIndex);
+  time.oninput=()=>{toggle(false);t=Number(time.value);paint();};
+  document.addEventListener('visibilitychange',()=>E.holdAudio(document.hidden||!audio));
+  select(0);requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

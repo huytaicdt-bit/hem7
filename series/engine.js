@@ -3,7 +3,7 @@
   'use strict';
   const W = 360, H = 640, SR = 44100;
   const E = { W, H, SR, worldWidth:180, worldHeight:320, frame: 0, events: [], headless: typeof document === 'undefined' };
-  const buf = new Uint32Array(W * H);
+  let buf = new Uint32Array(W * H);
   E.buf = buf;
 
   // ---------- màu ----------
@@ -43,6 +43,12 @@
   // Mỗi đơn vị thế giới có 2 điểm ảnh độc lập trên mỗi trục.
   let OX=0, OY=0;
   E.off=(x,y)=>{OX=Math.round(x*2);OY=Math.round(y*2);};
+  // Vẽ chân dung phản ứng vào lớp riêng, không ghi đè vùng chơi.
+  E.layer=(pixels,draw)=>{
+    const prev=buf,x=OX,y=OY;
+    buf=pixels;OX=OY=0;
+    try{draw();}finally{buf=prev;OX=x;OY=y;}
+  };
   E.cls=c=>buf.fill(C(c));
   function rect(x,y,w,h,c){
     const x0=Math.max(0,Math.round(2*x)+OX), y0=Math.max(0,Math.round(2*y)+OY);
@@ -212,7 +218,9 @@
   }
   // def: {w, f:[f0,f1], d, v, duty, arp:[bán cung], ar, a}
   E.synth = function (def, sr) {
-    sr = sr || SR; const n = Math.floor(def.d * sr), out = new Float32Array(n);
+    sr = sr || SR;
+    if(def.render)return def.render(sr);
+    const n = Math.floor(def.d * sr), out = new Float32Array(n);
     const f0 = def.f[0], f1 = def.f.length > 1 ? def.f[1] : f0; let ph = 0, nz = 0, nzh = 0, lf = 1;
     const att = (def.a || 0.004) * sr;
     for (let i = 0; i < n; i++) {

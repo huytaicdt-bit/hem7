@@ -4,6 +4,14 @@ Mở [index.html](index.html) bằng trình duyệt, chọn truyện rồi bấm
 
 Từ màn chọn truyện đến lúc xem điểm, toàn bộ game dùng khung dọc 360 × 640 pixel với màu RGBA 32-bit, tỉ lệ 9:16. Trên máy tính, bạn dùng phím mũi tên hoặc phím số 1–6 để chọn và nhấn Enter hoặc Space để chơi. Trên điện thoại, chạm tên truyện rồi chạm **Chơi truyện**. Dấu tích cạnh tên cho biết bạn đã hoàn thành truyện đó. Nút **Bản gốc** hoặc phím **7** mở Ngày Mất Sóng. Chọn **6 truyện** để quay lại danh sách.
 
+## Ăn mừng và phản ứng
+
+Hạ đủ 20 con bọ để xem Bà Tư nhảy Siu. Ở màn 2, thử chọn Cô Ba hoặc Chú Sáu trước khi trụ đổ để xem màn tung xôi hoặc bốc đầu xe. Sau đoạn cuối danh đề, cả hẻm cùng nâng chiếc dép vàng.
+
+Trong cảnh ăn mừng, bấm **S** hoặc chạm **Lưu ảnh** để giữ lại khoảnh khắc. Bấm **F**, **Space** hoặc chạm **Bỏ qua** để đi tiếp. Khi phản ứng hiện ở góc trong trận, bạn vẫn kéo ngang và đổi người như thường.
+
+Mở [trang xem thử 20 meme](xem-meme.html) để chọn từng cảnh, kéo thanh thời gian và bật tiếng. Trang này không ghi điểm hay thay đổi tiến độ chơi.
+
 ## Chọn truyện
 
 | Mở trực tiếp | Manh mối đầu tiên |

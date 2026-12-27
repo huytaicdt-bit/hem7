@@ -88,7 +88,18 @@ for(const n of wanted){
   press(146,8);assert(!active.stopped);
   press(167,8);assert(!active.stopped);const freeze=G.s.t;tick(5);assert.equal(G.s.t,freeze);
   press(90,198);tick(4);assert(G.s.t>freeze);
+  G.s.kills=20;tick(33);
+  assert(cv['aria-label'].includes('Ăn mừng'));
+  const prior=downloads.length;
+  press(90,307);assert.equal(downloads.length,prior+1);assert(G.celebrating());
+  E.frame--;G.draw(E);E.frame++;
+  assert(exported.every((pixel,k)=>pixel===E.buf[k]),'Ảnh ăn mừng dính nút điều khiển');
+  key('KeyF');assert.equal(G.s.step,2);
+  G.enter(9);G.skip();tick(3);assert.equal(G.s.phase,'party');
+  key('KeyS');assert.equal(downloads.length,prior+2);
   G.enter(3);tick(1);assert.equal(E.scoreMusic.mix,n===7?'pin2':'tower');
+  Object.assign(G.s,{phase:'play',t:12,h:2});G.stageWin();tick(3);
+  press(20,307);assert.equal(G.s.step,4);
   G.enter(5);tick(1);assert.equal(E.scoreMusic.mix,n===7?'pin3':'boss');
   G.s.phase='play';press(43,312);tick(2);assert.equal(G.s.h,1);
   key('Digit4');tick(2);assert.equal(G.s.h,3);

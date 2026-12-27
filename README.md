@@ -6,6 +6,8 @@ Game hành động pixel art chạy trên trình duyệt. Bà Tư ném dép, Cô
 
 ## Chơi ngay
 
+[Xem thử 20 meme](xem-meme.html) để chọn, tua hoặc bật tiếng từng hoạt cảnh. Trang này chạy ngoại tuyến và được tạo cùng game bằng `node series/build.cjs`.
+
 Mở [index.html](index.html) bằng trình duyệt. Game không cần cài đặt, máy chủ hay mạng.
 
 Cách điều khiển, danh sách truyện, album ảnh và xưởng poster nằm trong [HUONG-DAN-CHOI.md](HUONG-DAN-CHOI.md).
@@ -35,11 +37,12 @@ flowchart LR
   A --> F["trailer/<br/>phim trường 3D, nhạc, lồng tiếng"] --> G["Trailer điện ảnh 52,5 giây"]
 ```
 
-Toàn bộ hình được vẽ bằng mã lên khung 360 × 640, màu RGBA 32-bit. Nhạc và tiếng động cũng được tổng hợp bằng mã. Vì vậy mỗi tệp HTML chỉ khoảng 220 KB và chạy được khi không có mạng.
+Toàn bộ hình được vẽ bằng mã lên khung 360 × 640, màu RGBA 32-bit. Nhạc và tiếng động cũng được tổng hợp bằng mã. Vì vậy mỗi tệp HTML chỉ khoảng 250 KB và chạy được khi không có mạng.
 
 | Phần | Tệp trong `series/` |
 |---|---|
 | Lõi: khung hình, âm thanh, thời gian | `engine.js` |
+| Ăn mừng, phản ứng, âm thanh và trang xem thử | `memes.js`, `meme-preview.html` |
 | Luật chơi, địch, trùm | `game.js` |
 | Bàn phím, cảm ứng, phát tiếng | `player.js` |
 | Menu, thanh trạng thái, album | `interface.js` |

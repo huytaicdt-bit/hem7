@@ -18,6 +18,10 @@ node series/build.cjs
 
 Lệnh này tạo lại trang chủ, sáu truyện độc lập và bản gốc. Mọi trang nhúng mã để chạy ngoại tuyến.
 
+## Hiệu ứng và bản xem thử
+
+`series/memes.js` quản lý các hoạt cảnh, lời thoại và âm thanh phản ứng. Sau khi sửa, chạy `node series/build.cjs` để cập nhật cả game và `xem-meme.html`. Trang xem thử dùng khung `series/meme-preview.html`. Kiểm tra nhanh bằng `node series/test-memes.cjs` hoặc chạy toàn bộ như trên.
+
 ## Mã nguồn
 
 Thứ tự ghép tệp được khai báo trong series/build.cjs.
@@ -53,7 +57,7 @@ node series/build.cjs
 node series/test-all.cjs
 ```
 
-test-all.cjs chạy song song 15 phần, mất hơn một phút. Muốn chạy riêng một truyện, thêm --only=7 vào test.cjs hoặc test-player.cjs. Bài chạy toàn phần kiểm tra 28 lượt và các điểm chơi lại. Bài player giả lập input, audio và tải ảnh. Bài audio so mẫu PCM màn đầu với bản cũ. Bài easy mô phỏng 280 màn với cách chơi kéo ngang thưa và kiểm tra lá chắn một lần. Đây là kiểm tra bằng mô phỏng, chưa đo trình duyệt và cảm ứng trên thiết bị thật.
+test-all.cjs chạy song song 16 phần, mất hơn một phút. Muốn chạy riêng một truyện, thêm --only=7 vào test.cjs hoặc test-player.cjs. Bài chạy toàn phần kiểm tra 28 lượt và các điểm chơi lại. Bài player giả lập input, audio và tải ảnh. Bài audio so mẫu PCM màn đầu với bản cũ. Bài easy mô phỏng 280 màn với cách chơi kéo ngang thưa và kiểm tra lá chắn một lần. Đây là kiểm tra bằng mô phỏng, chưa đo trình duyệt và cảm ứng trên thiết bị thật.
 
 ## Phát hành và hiện vật
 
