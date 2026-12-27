@@ -6,7 +6,7 @@ const {spawn,spawnSync}=require('node:child_process'),http=require('node:http'),
 const args=process.argv.slice(2),opt=Object.fromEntries(args.filter(a=>a.startsWith('--')).map(a=>a.slice(2).split('='))),[ff,mode,...rest]=args.filter(a=>!a.startsWith('--'));
 const [W,H]=(opt.size||'1920x804').split('x').map(Number),N=+(opt.n||24),FPS=24;
 const chromePath=opt.chrome||['C:/Program Files/Google/Chrome/Application/chrome.exe','/usr/bin/google-chrome','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(fs.existsSync);
-process.argv=process.argv.slice(0,2);require('../series/load.cjs');
+process.argv=process.argv.slice(0,2);require('../scripts/load.cjs');
 const G=E.game,K=G.kit;
 function sprites(){
   const o={},add=(n,s)=>{o[n]=[s.width,s.height,Buffer.from(s.data.buffer,s.data.byteOffset,s.data.byteLength).toString('base64')];};

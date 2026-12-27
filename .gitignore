@@ -1,5 +1,8 @@
-# Video nặng (bản điện ảnh vượt giới hạn 100 MB mỗi tệp của GitHub), dựng lại bằng trailer/ và series/trailer.cjs
+# Bản dựng, tạo lại bằng npm run build
+/dist/
+# Video, gói ZIP và mã cũ, chỉ giữ trên máy. Hãy sao lưu riêng.
+/archive/
+/trailer/out/
 *.mp4
-# Gói phát hành, có kèm video
-hem7-6-truyen.zip
 __pycache__/
+node_modules/

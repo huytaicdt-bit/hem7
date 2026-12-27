@@ -1,7 +1,7 @@
 // Dựng trailer dọc 1080 × 1920, 30 hình/giây, dài 26 ô nhịp ở 125 BPM (49,92 giây).
-// Dùng: node series/trailer.cjs [đường dẫn ffmpeg] [tệp ra]. Hình và tiếng đều sinh từ mã game.
+// Dùng: node trailer/pixel.cjs [đường dẫn ffmpeg] [tệp ra]. Hình và tiếng đều sinh từ mã game.
 const {spawn,spawnSync}=require('node:child_process'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
-require('./load.cjs');
+require('../scripts/load.cjs');
 const G=E.game,A=G.kit,C=A.CINE,{act,CU,DEP,KING,PHONE,SOCKET}=A,ink='#090716',white='#fff6df',gold='#ffd46e',ember='#ff6a35',mint='#8dffc4';
 const FPS=30,BEAT=.48,T=BEAT*60; // mọi cảnh tính theo khung 60 hình/giây như trong game
 const frameAt=b=>Math.round(b*BEAT*FPS);
@@ -225,7 +225,8 @@ if(require.main===module)(async()=>{
   const args=process.argv.slice(2);
   if(args[0]==='--part')return renderPart(args[1],args[2],args[3].split(',').map(Number));
   if(args[0]==='--sound')return sound(args[1]);
-  const ff=args[0]||'ffmpeg',out=path.resolve(args[1]||path.join(__dirname,'..','hem7-trailer-50s.mp4'));
+  const ff=args[0]||'ffmpeg',out=path.resolve(args[1]||path.join(__dirname,'out','hem7-trailer-50s.mp4'));
+  fs.mkdirSync(path.dirname(out),{recursive:true});
   const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'hem7-')),t0=Date.now();
   // Chia cảnh liền nhau thành bốn phần nặng ngang nhau và dựng song song.
   const parts=[[]],goal=TOTAL/4;let n=0;

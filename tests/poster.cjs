@@ -1,5 +1,5 @@
 // Xưởng poster: mọi nhân vật, nền, câu nói đều vừa khung và khác nhau; chữ người dùng nhập được làm sạch.
-const assert=require('node:assert/strict');require('./load.cjs');
+const assert=require('node:assert/strict');require('../scripts/load.cjs');
 E.game.select(7);
 const P=H7Poster(E,H7),seen=new Set();
 for(let i=0;i<P.cast.length;i++){

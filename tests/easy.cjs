@@ -1,6 +1,6 @@
 // Người mới chỉ kéo mỗi 0,65 giây. Không né đạn, không đổi người trừ khi màn yêu cầu.
 const assert=require('node:assert/strict');
-require('./load.cjs');
+require('../scripts/load.cjs');
 const G=E.game;
 E.mode='play';
 let passed=0;

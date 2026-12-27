@@ -1,11 +1,11 @@
 // Chạy Node.js trực tiếp, không cần máy chủ hay thư viện ngoài.
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
-const {parts,ids}=require('./load.cjs');
-const G=E.game, root=path.join(__dirname,'..'), full=process.argv.includes('--full');
+const {files:sources,ids}=require('../scripts/load.cjs');
+const G=E.game, root=path.join(__dirname,'..','dist'), full=process.argv.includes('--full');
 const files=fs.readdirSync(path.join(root,'phien-ban')).filter(f=>f.endsWith('.html')).sort();
 assert.equal(files.length,6);
-const bundled=parts.map(p=>fs.readFileSync(path.join(__dirname,p+'.js'),'utf8')).join('\n');
+const bundled=sources.map(f=>fs.readFileSync(f,'utf8')).join('\n');
 for(const [idx,file] of ['index.html',...files.map(f=>'phien-ban/'+f),'hem7avenfer.html'].entries()){
   const html=fs.readFileSync(path.join(root,file),'utf8');
   assert.equal((html.match(/<canvas /g)||[]).length,1);
@@ -13,7 +13,7 @@ for(const [idx,file] of ['index.html',...files.map(f=>'phien-ban/'+f),'hem7avenf
   assert(!/<button|<h1|<p |fillText\(|strokeText\(/.test(html));
   const scripts=[...html.matchAll(/<script>([\s\S]+?)<\/script>/g)];
   assert.equal(scripts.length,1);
-  assert(scripts[0][1].trim()===('globalThis.H7_START='+[7,1,2,3,4,5,7,6][idx]+';\n'+bundled).trim(),file+' cũ hơn mã nguồn: hãy chạy node series/build.cjs');
+  assert(scripts[0][1].trim()===('globalThis.H7_START='+[7,1,2,3,4,5,7,6][idx]+';\n'+bundled).trim(),file+' cũ hơn mã nguồn: hãy chạy npm run build');
   new Function(scripts[0][1]);
   assert(!/\{\{CODE|<script[^>]+src=|https?:\/\//.test(html));
 }

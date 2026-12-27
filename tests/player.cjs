@@ -28,7 +28,7 @@ class Audio{
     },stop(){this.stopped=true;}};
   }
 }
-const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const html=fs.readFileSync(path.join(__dirname,'..','dist','index.html'),'utf8');
 const cv=new Target(),document=Object.assign(new Target(),{getElementById:k=>k==='c'?cv:null});
 let exported;
 document.createElement=kind=>{

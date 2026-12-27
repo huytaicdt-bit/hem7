@@ -1,8 +1,8 @@
 // So sánh trực tiếp với bản nhạc nhúng trong tệp gốc.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const old=vm.createContext({});
-for(const m of fs.readFileSync(path.join(__dirname,'..','legacy','hem7avenfer.html'),'utf8').matchAll(/<script>([\s\S]+?)<\/script>/g))vm.runInContext(m[1],old);
-require('./load.cjs');
+for(const m of fs.readFileSync(path.join(__dirname,'fixtures','ban-goc.html'),'utf8').matchAll(/<script>([\s\S]+?)<\/script>/g))vm.runInContext(m[1],old);
+require('../scripts/load.cjs');
 const base=old.E.game.song,origin=old.E.compose(base);
 for(const [id,def] of Object.entries(old.E.game.sfx)){
   assert.equal(JSON.stringify(E.game.sfx[id]),JSON.stringify(def),id);

@@ -1,6 +1,6 @@
 // Chạy với mã game thật, kể cả va chạm, âm thanh và chuyển cảnh.
 const assert=require('node:assert/strict');
-require('./load.cjs');
+require('../scripts/load.cjs');
 const G=E.game;
 E.mode='play';E.input=()=>({});
 function play(stage,h=0){

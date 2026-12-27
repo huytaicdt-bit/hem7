@@ -1,6 +1,6 @@
 // Có luồng phụ thì không bản nhạc nào được soạn trên luồng chính, kể cả khi đổi truyện liên tục.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'),listeners={};
+const html=fs.readFileSync(path.join(__dirname,'..','dist','index.html'),'utf8'),listeners={};
 let raf,time=0,main=0;const jobs=[],started=[];
 const node=()=>({gain:{value:1,cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(){}},connect(){}});
 class Audio{constructor(){this.state='running';}get currentTime(){return time/1000;}createGain(){return node();}
