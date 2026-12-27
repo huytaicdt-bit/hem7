@@ -37,7 +37,7 @@ Khi chỉ sửa một truyện, kiểm nhanh bằng `node tests/stories.cjs --fu
 | `src/art/` | Nhân vật và bot (`atlas.js`, `heroes.js`, `bots.js`), cảnh vẽ (`art.js`, `city.js`, `cinema.js`) |
 | `src/ui/` | Menu và album (`interface.js`), xưởng poster (`poster.js`), hiệu ứng ăn mừng (`memes.js`) |
 | `src/manifest.cjs` | Thứ tự ghép các tệp mã |
-| `web/` | Khung trang HTML, `start.js` chọn truyện mở sẵn theo link |
+| `web/` | Khung trang HTML, `start.js` chọn truyện mở sẵn theo link, `static/` chứa icon, ảnh chia sẻ và tệp cài lên điện thoại |
 | `scripts/` | Dựng game và xem thử |
 | `tests/` | Các bài kiểm tra, `fixtures/` giữ bản cũ để đối chiếu nhạc |
 | `trailer/` | Trailer điện ảnh và trailer pixel (`pixel.cjs`) |

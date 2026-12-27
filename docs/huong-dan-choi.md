@@ -36,9 +36,12 @@ Game nằm gọn trong một tệp `index.html`. Muốn gửi thẳng một truy
 | Bỏ qua cả cảnh | F | Nút **Bỏ qua** |
 | Dừng và chọn truyện khác | Esc hoặc P | Hai vạch ở góc trên phải |
 | Bật, tắt âm thanh | M | Hình loa |
+| Phóng to toàn màn hình | Z | Nút bốn góc cạnh hình loa, hoặc trong bảng tạm dừng |
 | Lưu ảnh khi chơi hoặc xem cảnh đặc biệt | S | Biểu tượng máy ảnh trên cùng hoặc **Lưu ảnh** |
 | Mở album của truyện đã thắng | G ở màn chọn truyện | **Xem lại ảnh** |
 | Mở xưởng poster | O ở màn chọn truyện | Nút **Poster** |
+
+Nút phóng to chỉ hiện khi trình duyệt cho phép. Trên iPhone, mở game bằng Safari rồi chọn **Chia sẻ → Thêm vào MH chính** và mở game từ biểu tượng Bà Tư. Thoát toàn màn hình giữa trận thì game tự tạm dừng.
 
 Khi tạm dừng hoặc xem kết quả, dùng phím lên, xuống rồi Enter để chọn, hoặc chạm thẳng vào nút trên màn hình.
 
@@ -78,7 +81,7 @@ Trên máy tính: trái, phải đổi người; lên, xuống đổi nền; D �
 
 Game tự giữ lại khung hình lúc cả hẻm tung chiêu chung. Thắng xong, chọn **Khoảnh khắc của bạn** để xem và lưu, có sẵn tên đã ký trên poster và điểm của bạn.
 
-Mỗi truyện có ba cảnh chụp riêng, Ngày Hết Pin có bốn. Khi thấy nút **Lưu ảnh**, bạn có thể dừng đọc bao lâu tuỳ thích. Lưu xong, chạm **Tiếp** để trở lại câu chuyện. Trong trận, chạm biểu tượng máy ảnh để lấy đúng khung hình đang chơi. Ảnh PNG dọc 1080 × 1920 được tạo ngay trên máy, bỏ các nút điều khiển và giữ nguyên nét pixel. Nếu trình duyệt hạn chế tải tệp, hãy dùng chức năng chụp màn hình của thiết bị.
+Mỗi truyện có ba cảnh chụp riêng, Ngày Hết Pin có bốn. Khi thấy nút **Lưu ảnh**, bạn có thể dừng đọc bao lâu tuỳ thích. Lưu xong, chạm **Tiếp** để trở lại câu chuyện. Trong trận, chạm biểu tượng máy ảnh để lấy đúng khung hình đang chơi. Ảnh PNG dọc 1080 × 1920 được tạo ngay trên máy, bỏ các nút điều khiển và giữ nguyên nét pixel. Trên iPhone, chọn **Lưu hình ảnh** trong bảng chia sẻ. Khi mở game ngay trong Zalo hoặc Facebook, ảnh hiện ra để bạn nhấn giữ và lưu.
 
 Sau khi thắng, album mở cả những cảnh đã bỏ qua. Chạm hai bên hoặc dùng phím trái, phải để chuyển ảnh. Dùng **X** hoặc Esc để đóng. Không có thao tác tự đăng ảnh lên mạng.
 

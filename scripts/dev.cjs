@@ -3,7 +3,7 @@
 const {spawnSync}=require('node:child_process'),http=require('node:http'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const dist=path.resolve(__dirname,'..','dist'),lan=process.argv.includes('--lan');
 const port=+(process.argv.find(a=>a.startsWith('--port='))?.slice(7)||5173);
-const types={'.html':'text/html; charset=utf-8','.png':'image/png'};
+const types={'.html':'text/html; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webmanifest':'application/manifest+json'};
 const server=http.createServer((req,res)=>{
   const name=path.basename(new URL(req.url,'http://x').pathname)||'index.html',file=path.join(dist,name);
   if(name.endsWith('.html')){

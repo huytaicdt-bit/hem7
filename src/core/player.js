@@ -41,6 +41,48 @@
     E.textC((studio.state.name?studio.state.name+'  /  ':'')+'ĐIỂM '+Math.max(E.score||0,G.s?.score||0),90,y+22,'#ffd46e');
     E.textC('HẺM 7 AVENJER  /  '+G.title,90,y+41,c);
   }
+  // Toàn màn hình và bảng chia sẻ chỉ mở được khi ngón tay đã nhấc lên, nên việc đó đợi tới sự kiện click.
+  let tapping=false,waiting=null;
+  cv.addEventListener('pointerdown',()=>{tapping=true;waiting=null;});
+  cv.addEventListener('click',()=>{const job=waiting;waiting=null;job?.();});
+  const onGesture=job=>{if(tapping)waiting=job;else job();};
+  const nav=globalThis.navigator||{},agent=nav.userAgent||'',root=document.documentElement;
+  const enterFull=root&&(root.requestFullscreen||root.webkitRequestFullscreen);
+  const installed=nav.standalone||globalThis.matchMedia?.('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  const canFull=!!enterFull&&!!(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&!installed&&!window.Hem7Android;
+  const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+  const fullLabel=()=>isFull()?'Thu nhỏ màn hình':'Toàn màn hình';
+  function toggleFull(){
+    if(canFull)onGesture(()=>{
+      const fail=()=>{notice='KHÔNG PHÓNG TO ĐƯỢC';noticeUntil=performance.now()+1500;refresh();};
+      try{(isFull()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):enterFull.call(root))?.catch?.(fail);}catch{fail();}
+    });
+  }
+  // iPhone lưu ảnh qua bảng chia sẻ. Trình duyệt trong Zalo, Facebook thường chặn tải tệp nên hiện ảnh để nhấn giữ.
+  const iphone=/iPhone|iPad|iPod/.test(agent)||/Macintosh/.test(agent)&&nav.maxTouchPoints>1;
+  const embedded=/; wv\)|Zalo|FBAN|FBAV|Instagram/i.test(agent);
+  let sheet=null;
+  function closeSheet(){sheet?.remove();sheet=null;}
+  function showSheet(url){
+    closeSheet();release();
+    if(mode==='game'&&!E.dead)pause();
+    sheet=document.createElement('div');sheet.id='luu-anh';
+    const tip=document.createElement('div'),img=document.createElement('img'),close=document.createElement('div');
+    tip.textContent='Nhấn giữ vào ảnh để lưu';img.src=url;img.alt='Ảnh Hẻm 7';close.textContent='Đóng';
+    sheet.append(tip,img,close);
+    sheet.addEventListener('click',e=>{if(e.target!==img)closeSheet();});
+    document.body.append(sheet);
+  }
+  function sharePhoto(url,name){
+    onGesture(()=>{
+      try{
+        const bytes=Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0));
+        const files=[new File([bytes],name,{type:'image/png'})];
+        if(!nav.canShare?.({files}))return showSheet(url);
+        nav.share({files}).catch(e=>{if(e.name!=='AbortError')showSheet(url);});
+      }catch{showSheet(url);}
+    });
+  }
   function savePhoto(){
     if(poster){
       studio.draw(0);
@@ -63,8 +105,11 @@
       out.imageSmoothingEnabled=false;out.drawImage(source,0,0,full.width,full.height);
       const link=document.createElement('a');
       link.download=name;
-      link.href=full.toDataURL('image/png');link.click();
-      notice='ĐÃ TẠO ẢNH PNG';E.sfx('coin');
+      link.href=full.toDataURL('image/png');
+      if(iphone)sharePhoto(link.href,name);
+      else if(embedded)onGesture(()=>showSheet(link.href));
+      else link.click();
+      notice=iphone||embedded?'CHỌN CÁCH LƯU ẢNH':'ĐÃ TẠO ẢNH PNG';E.sfx('coin');
     }catch{notice='CHỤP MÀN HÌNH ĐỂ LƯU';}
     noticeUntil=performance.now()+1500;
     speak(notice);
@@ -75,7 +120,7 @@
     }else if(gallery>=0){
       if(G.frames[gallery])G.drawPhoto(gallery);else drawHighlight();
       remember();ui.photos(gallery,muted,album());
-    }else if(mode==='menu')ui.menu(motion,cleared,muted,!muted&&E.audioBlocked());
+    }else if(mode==='menu')ui.menu(motion,cleared,muted,!muted&&E.audioBlocked(),canFull?isFull():null);
     else if(panel)ui.modal(panel,motion,muted);
     else {remember();ui.hud(muted);}
     if(performance.now()<noticeUntil)ui.toast(notice);
@@ -143,7 +188,9 @@
   function pause(){
     if(mode==='pause')return resume();
     if(mode!=='game'||E.dead)return;
-    dialog('pause',[['Tiếp tục',resume],['Chơi từ đầu',()=>start()],['Về chọn truyện',home]]);
+    const items=[['Tiếp tục',resume],['Chơi từ đầu',()=>start()],['Về chọn truyện',home]];
+    if(canFull)items.splice(1,0,[fullLabel(),toggleFull]);
+    dialog('pause',items);
   }
   function toggle(blocked){
     if(muted||!blocked)muted=E.toggleMute();
@@ -174,8 +221,10 @@
     const shift=k==='ArrowUp'||k==='ArrowLeft'?-1:k==='ArrowDown'||k==='ArrowRight'?1:0;
     if(shift||go)e.preventDefault();
     if(e.repeat)return;
+    if(sheet){if(k==='Escape')closeSheet();return;}
     const blocked=E.audioBlocked();E.theme();
     if(k==='KeyM')return toggle(blocked);
+    if(k==='KeyZ')return toggleFull();
     if(poster){
       if(k==='ArrowLeft'||k==='ArrowRight'){for(let i=k==='ArrowLeft'?studio.cast.length-1:1;i--;)studio.who();}
       else if(shift)studio.sky();
@@ -231,8 +280,10 @@
       return showPhoto(gallery+(u<90?-1:1));
     }
     if(mode==='menu'){
-      if(cleared.has(n)&&u>=52&&u<148&&v>=29&&v<55&&!blocked)return showPhoto(0);
-      if(u<52&&v>=29&&v<55)return select(n===6?1:6);
+      const edge=canFull?46:52;
+      if(canFull&&u>=129&&u<153&&v>=29&&v<55)return toggleFull();
+      if(cleared.has(n)&&u>=edge&&u<148&&v>=29&&v<55&&!blocked)return showPhoto(0);
+      if(u<edge&&v>=29&&v<55)return select(n===6?1:6);
       if(u>=150&&v>=29&&v<55)return toggle(blocked);
       if(n===6&&v>=244&&v<282)return select(1);
       if(n!==6&&v>=188&&v<284){
@@ -265,6 +316,7 @@
     if(finger!==null)return;
     finger=e.pointerId;x=u;cv.setPointerCapture?.(finger);
   });
+  cv.addEventListener('pointerdown',()=>{tapping=false;});
   cv.addEventListener('pointerup',()=>{if(E.audioBlocked())E.theme();});
   cv.addEventListener('pointermove',e=>{if(e.pointerId===finger)x=point(e)[0];});
   for(const event of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(event,e=>{
@@ -272,6 +324,13 @@
   });
   function lostFocus(){release();if(mode==='game'&&!E.dead)pause();}
   window.addEventListener('blur',lostFocus);
+  // Thoát toàn màn hình giữa trận (phím Esc, vuốt cạnh) thì tạm dừng để không thua oan.
+  for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,()=>{
+    if(!isFull())lostFocus();
+    const item=panel?.items.find(i=>i[1]===toggleFull);
+    if(item)item[0]=fullLabel();
+    refresh();
+  });
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)lostFocus();
     E.holdAudio(!!document.hidden);
