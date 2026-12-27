@@ -1,5 +1,9 @@
 # Bản dựng, tạo lại bằng npm run build
 /dist/
+/android/build/
+/android/icons/
+*.keystore
+*.jks
 # Video, gói ZIP và mã cũ, chỉ giữ trên máy. Hãy sao lưu riêng.
 /archive/
 /trailer/out/

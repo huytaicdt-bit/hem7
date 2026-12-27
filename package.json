@@ -10,6 +10,8 @@
   "scripts": {
     "dev": "node scripts/dev.cjs",
     "build": "node scripts/build.cjs",
+    "apk": "node scripts/android.cjs",
+    "icon": "node scripts/android-icon.cjs",
     "test": "npm run build && node tests/all.cjs"
   }
 }

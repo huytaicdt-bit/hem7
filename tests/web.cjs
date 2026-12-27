@@ -57,10 +57,13 @@ function open({agent='',full=true,share,bridge}={}){
   assert.equal(p.body[0].children[1].src,'data:image/png;base64,AAAA');
   p.body[0].emit('click',{target:p.body[0].children[1]});assert.equal(p.body.length,1,'nhấn vào ảnh không được đóng');
   p.key('Escape');assert.equal(p.body.length,0);
+  // Ứng dụng Android dùng WebView nhưng lưu thẳng vào máy, không hiện bảng nào.
+  const saved=[];p=open({agent:'Mozilla/5.0 (Linux; Android 15; wv) Chrome/140 Mobile',bridge:{savePhoto:b=>saved.push(b)>0}});poster(p);
+  assert.deepEqual(saved,['AAAA']);assert.equal(p.body.length+p.downloads.length,0);
   // Tệp đi kèm bản web.
   for(const [,f] of html.matchAll(/<link [^>]*href="([^"]+)"/g))assert(fs.existsSync(path.join(dist,f)),f);
   const manifest=JSON.parse(fs.readFileSync(path.join(dist,'game.webmanifest'),'utf8'));
   for(const i of manifest.icons){const b=fs.readFileSync(path.join(dist,i.src));assert.equal(b.readUInt32BE(16)+'x'+b.readUInt32BE(20),i.sizes);}
   assert(fs.existsSync(path.join(dist,'chia-se.jpg')));assert(!html.includes('{{'));
-  console.log('PASS toàn màn hình, tạm dừng khi thoát, 6 kiểu lưu ảnh, tệp cài đặt và chia sẻ');
+  console.log('PASS toàn màn hình, tạm dừng khi thoát, 7 kiểu lưu ảnh, tệp cài đặt và chia sẻ');
 })().catch(e=>{console.error(e);process.exit(1);});

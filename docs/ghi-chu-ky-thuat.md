@@ -18,7 +18,7 @@ npm run dev -- --lan    # cho điện thoại cùng Wi-Fi vào chơi thử
 
 Trang nhúng toàn bộ mã nên mở bằng trình duyệt là chạy, không cần máy chủ hay mạng.
 
-Khi dựng để đưa lên mạng, đặt biến `SITE_URL` (ví dụ `https://ten-game.pages.dev`) để link chia sẻ có ảnh bìa `chia-se.jpg`. Icon và tệp cài lên màn hình chính nằm trong `web/static/`.
+Mỗi lần đẩy lên nhánh main, GitHub Actions chạy kiểm tra rồi đưa game lên https://huytaicdt-bit.github.io/hem7/. Bước này đặt biến `SITE_URL` để link chia sẻ có ảnh bìa `chia-se.jpg`. Icon và tệp cài lên màn hình chính nằm trong `web/static/`.
 
 Mở sẵn một truyện bằng `?truyen=1` đến `?truyen=6`, hoặc `?truyen=goc`. Số này là số người chơi thấy, `web/start.js` đổi sang số trong mã.
 

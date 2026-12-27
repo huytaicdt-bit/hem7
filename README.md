@@ -6,6 +6,10 @@ Game hành động pixel art chạy trên trình duyệt. Bà Tư ném dép, Cô
 
 ## Chơi ngay
 
+Chơi trên web: https://huytaicdt-bit.github.io/hem7/
+
+### Tự dựng trên máy
+
 Cần [Node.js](https://nodejs.org) 20 trở lên. Dự án không dùng gói npm nào, nên không phải chạy `npm install`.
 
 ```powershell
@@ -15,6 +19,16 @@ npm run build
 Sau đó mở `dist/index.html` bằng trình duyệt. Tệp này tự chạy, không cần máy chủ hay mạng. Thêm `?truyen=3` vào sau link để mở sẵn truyện 3, `?truyen=goc` để mở bản gốc. `dist/xem-meme.html` là trang xem thử 20 meme.
 
 Cách điều khiển, danh sách truyện, album ảnh và xưởng poster nằm trong [hướng dẫn chơi](docs/huong-dan-choi.md).
+
+## Android
+
+Chạy `npm run apk` với Node.js 20.15+ hoặc 22.2+, JDK 21 và Android SDK có Platform 36 cùng Build Tools 36.0.0. Đặt `ANDROID_HOME` trỏ tới SDK hoặc thêm `adb` vào PATH.
+
+Tệp `android/build/Hem7-Avenjer.apk` dùng khóa debug của máy để cài thử trên Android 10 trở lên. Game chạy dọc, chơi ngoại tuyến và lưu ảnh vào `Pictures/Hem7`.
+
+Mở `android/icon.html` để xem icon 07 Hoàng hôn của Bà Tư vẽ từ `src/art/atlas.js`. Sau khi chỉnh, chạy `npm run icon` để xuất `android/res/drawable-nodpi/hero.png` rồi chạy `npm run apk`. Lệnh xuất icon dùng Chrome, Edge hoặc Chromium. Có thể đặt `CHROME_PATH` trỏ tới trình duyệt.
+
+Xem cả 10 mẫu trong `android/icon-gallery.html` hoặc chạy `npm run icon -- --gallery` để xuất các mẫu vào `android/icons/`.
 
 ## Các lệnh
 

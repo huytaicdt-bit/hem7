@@ -106,10 +106,12 @@
       const link=document.createElement('a');
       link.download=name;
       link.href=full.toDataURL('image/png');
-      if(iphone)sharePhoto(link.href,name);
+      const app=window.Hem7Android;
+      if(app){if(!app.savePhoto(link.href.split(',')[1]))throw new Error('PNG');}
+      else if(iphone)sharePhoto(link.href,name);
       else if(embedded)onGesture(()=>showSheet(link.href));
       else link.click();
-      notice=iphone||embedded?'CHỌN CÁCH LƯU ẢNH':'ĐÃ TẠO ẢNH PNG';E.sfx('coin');
+      notice=!app&&(iphone||embedded)?'CHỌN CÁCH LƯU ẢNH':'ĐÃ TẠO ẢNH PNG';E.sfx('coin');
     }catch{notice='CHỤP MÀN HÌNH ĐỂ LƯU';}
     noticeUntil=performance.now()+1500;
     speak(notice);
