@@ -1,6 +1,6 @@
 // Truyện thứ sáu: Ngày Hết Pin, nối thẳng từ cảnh sau danh đề của Ngày Mất Sóng.
 globalThis.H7.push({
-  title:'Ngày Hết Pin',genre:'Nhại trailer bom tấn',color:'#ff9a52',key:'ngay-het-pin',cinema:true,fresh:true,
+  title:'Ngày Hết Pin',genre:'Nhại trailer bom tấn',color:'#ff9a52',key:'ngay-het-pin',cinema:true,
   hook:'Cả hẻm còn đúng 1% pin. Chín người phải xài chung một ổ cắm.',
   boss:'Vua Hết Pin',tower:'Trụ câu điện',win:'Đầy pin rồi! Tắt máy, ra hẻm chơi.',
   sky:['#0b0618','#3a1238','#8c2f45','#f08a4b'],

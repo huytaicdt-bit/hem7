@@ -2,7 +2,7 @@
 
 Mở `dist/index.html` bằng trình duyệt, chọn truyện rồi bấm **Chơi**. Nếu nhận tệp ZIP, hãy giải nén trước. Trình duyệt có thể chạy game ngoại tuyến. Mỗi truyện có bốn màn và cảnh sau phần kết. Trailer điện ảnh lồng tiếng Anh, phụ đề Việt, có bản ngang (`hem7-trailer-dien-anh.mp4`) và bản dọc (`hem7-trailer-dien-anh-doc.mp4`). Hai tệp này gửi riêng vì nặng, trong ZIP chỉ có trailer pixel 50 giây.
 
-Từ màn chọn truyện đến lúc xem điểm, toàn bộ game dùng khung dọc 360 × 640 pixel với màu RGBA 32-bit, tỉ lệ 9:16. Trên máy tính, bạn dùng phím mũi tên hoặc phím số 1–6 để chọn và nhấn Enter hoặc Space để chơi. Trên điện thoại, chạm tên truyện rồi chạm **Chơi truyện**. Dấu tích cạnh tên cho biết bạn đã hoàn thành truyện đó. Nút **Bản gốc** hoặc phím **7** mở Ngày Mất Sóng. Chọn **6 truyện** để quay lại danh sách.
+Từ màn chọn truyện đến lúc xem điểm, toàn bộ game dùng khung dọc 360 × 640 pixel với màu RGBA 32-bit, tỉ lệ 9:16. Trên máy tính, bạn dùng phím mũi tên hoặc phím số 1–7 để chọn, số 0 cho bản gốc, và nhấn Enter hoặc Space để chơi. Trên điện thoại, chạm tên truyện rồi chạm **Chơi truyện**. Dấu tích cạnh tên cho biết bạn đã hoàn thành truyện đó. Nút **Bản gốc** hoặc phím **7** mở Ngày Mất Sóng. Chọn **6 truyện** để quay lại danh sách.
 
 ## Ăn mừng và phản ứng
 
@@ -21,7 +21,8 @@ Mở trang xem thử 20 meme (`dist/xem-meme.html`) để chọn từng cảnh, 
 | 03 · Còn một người đang xem | `?truyen=3` | Người xem tăng vọt sau một cú đập dép. |
 | 04 · Ai hốt ba trăm ngàn? | `?truyen=4` | Nhìn kỹ hạt mưa trong camera. |
 | 05 · Nhà mình hồi đó | `?truyen=5` | Căn nhà đã dỡ mười năm vẫn phát Wi-Fi. Có hai kết thúc. |
-| 06 · Ngày Hết Pin **(mới)** | `?truyen=6` | Cả hẻm còn đúng 1% pin. Ai đang giữ ổ cắm? |
+| 06 · Ngày Hết Pin | `?truyen=6` | Cả hẻm còn đúng 1% pin. Ai đang giữ ổ cắm? |
+| 07 · Nếu bà cầm búa **(mới)** | `?truyen=7` | Trùm đỡ búa bằng hai ngón tay. Vậy hắn sợ gì? |
 | Bản gốc · Ngày Mất Sóng | `?truyen=goc` | Ai đã tắt Wi-Fi của Bà Tư? |
 
 Game nằm gọn trong một tệp `index.html`. Muốn gửi thẳng một truyện cho bạn bè, thêm phần trong bảng vào sau link, ví dụ `index.html?truyen=3`. Người nhận vẫn chuyển qua các truyện khác được.
@@ -73,7 +74,7 @@ Trong **Ngày Hết Pin**, đèn đường sẽ tắt từng đợt ở màn 1. 
 
 ## Xưởng poster
 
-Bấm **Poster** ở màn chọn truyện hoặc **Làm poster khoe** sau khi thắng. Có 8 nhân vật, 6 nền, 24 danh hiệu và 14 câu nói. Chạm vùng nào trên poster thì đổi vùng đó. **Tự viết** để ghi câu của bạn (tối đa 60 chữ), **Ký tên** để thành thành viên thứ 10 (tối đa 14 chữ), **Trộn** để bốc ngẫu nhiên. **Lưu ảnh** tạo PNG 1080 × 1920 không dính nút bấm.
+Bấm **Poster** ở màn chọn truyện hoặc **Làm poster khoe** sau khi thắng. Có 9 nhân vật, 6 nền, 24 danh hiệu và 14 câu nói. Chạm vùng nào trên poster thì đổi vùng đó. **Tự viết** để ghi câu của bạn (tối đa 60 chữ), **Ký tên** để thành thành viên thứ 10 (tối đa 14 chữ), **Trộn** để bốc ngẫu nhiên. **Lưu ảnh** tạo PNG 1080 × 1920 không dính nút bấm.
 
 Trên máy tính: trái, phải đổi người; lên, xuống đổi nền; D đổi danh hiệu; C đổi câu; V tự viết; T ký tên; R trộn; S lưu; Esc đóng.
 

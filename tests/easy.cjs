@@ -4,7 +4,7 @@ require('../scripts/load.cjs');
 const G=E.game;
 E.mode='play';
 let passed=0;
-for(let id=1;id<=7;id++){
+for(let id=1;id<=8;id++){
   for(let seed=1;seed<=10;seed++){
     G.select(id);E.reset(seed);
     for(let stage=1;stage<=4;stage++){

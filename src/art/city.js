@@ -119,7 +119,7 @@ globalThis.H7City=function(E,story,ep){
     }
   }
   // Cả một khu phố bên kia khe nứt. Vẽ một lần rồi lật từng hàng điểm ảnh.
-  const storm=['','#ff715c','#40fbd5','#4bdbff','#ff944d','#69e4eb','#ff639d','#ff7a3d'][ep];
+  const storm=['','#ff715c','#40fbd5','#4bdbff','#ff944d','#69e4eb','#ff639d','#ff7a3d','#5dff9a'][ep];
   function otherSide(){
     const before=E.buf.slice(),rng=E.rng(941+ep);
     E.grad(0,184,[ink,M(ink,storm,.28),M('#46184f',storm,.63),'#211738']);

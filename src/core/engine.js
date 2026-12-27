@@ -252,10 +252,15 @@
     pin1:  {bpm:125,busy:.12,drums:'epic',sub:.24,arpNotes:[0,4,2,4]},
     pin2:  {bpm:125,busy:.12,drums:'epic',sub:.26,arpNotes:[0,2,4,2,7,4,2,4],bass:[1,0,0,1,0,0,1,0,0,0,1,0,1,0,1,0]},
     pin3:  {bpm:125,busy:.2,drums:'epic',sub:.28,charge:true,answer:true,arpNotes:[0,4,7,4],bass:[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0]},
-    pin4:  {bpm:125,mode:'major',prog:[0,3,4,0],busy:.1,drums:'soft',sub:.12,arpNotes:[0,2,4,7]}
+    pin4:  {bpm:125,mode:'major',prog:[0,3,4,0],busy:.1,drums:'soft',sub:.12,arpNotes:[0,2,4,7]},
+    // Nếu bà cầm búa: nhanh và hùng hổ hơn, tới trùm thì trống dồn, hứng chè thì nhún nhảy.
+    bua1:  {bpm:140,busy:.3,drums:'drive',sub:.16,arpNotes:[0,4,7,4]},
+    bua2:  {bpm:140,busy:.2,drums:'epic',sub:.2,charge:true,arpNotes:[0,2,4,7,4,2,0,2]},
+    bua3:  {bpm:140,busy:.25,drums:'epic',sub:.24,charge:true,answer:true,arpNotes:[0,7,4,7],bass:[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0]},
+    bua4:  {bpm:140,mode:'major',prog:[0,3,4,0],busy:.15,drums:'bounce',arpNotes:[0,2,4,7]}
   };
   E.arrange = (song,stage,episode)=>{
-    const mix=episode===7?'pin'+stage:stage===4?['','relay','twin','live','tape','home','twin'][episode]:['','original','tower','boss'][stage];
+    const mix=episode===7?'pin'+stage:episode===8?'bua'+stage:stage===4?['','relay','twin','live','tape','home','twin'][episode]:['','original','tower','boss'][stage];
     return { ...song,...variations[mix],mix };
   };
   E.compose = function (song, sr) {

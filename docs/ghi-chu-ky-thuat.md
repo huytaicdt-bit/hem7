@@ -4,9 +4,9 @@ Xem [README.md](../README.md) để nắm tổng quan. Tệp này ghi chi tiết
 
 ## Trạng thái hiện tại
 
-Game có bảy truyện chơi được (sáu truyện và bản gốc), mỗi truyện gồm bốn màn. Truyện mới nhất là Ngày Hết Pin. Giao diện dùng canvas pixel RGBA 32-bit, 360 × 640, khung dọc 9:16. Mỗi truyện có nhạc nền riêng theo màn, chạy từ màn chờ khi trình duyệt cho phép âm thanh. Cảnh cao trào có thể lưu PNG 1080 × 1920, album mở sau khi thắng, có xưởng poster và khung hình tự giữ lại lúc hợp lực. Hiệu ứng phố song song, nhân vật và đạo cụ được vẽ bằng mã nguồn trong dự án.
+Game có tám truyện chơi được (bảy truyện và bản gốc), mỗi truyện gồm bốn màn. Truyện mới nhất là Nếu bà cầm búa. Giao diện dùng canvas pixel RGBA 32-bit, 360 × 640, khung dọc 9:16. Mỗi truyện có nhạc nền riêng theo màn, chạy từ màn chờ khi trình duyệt cho phép âm thanh. Cảnh cao trào có thể lưu PNG 1080 × 1920, album mở sau khi thắng, có xưởng poster và khung hình tự giữ lại lúc hợp lực. Hiệu ứng phố song song, nhân vật và đạo cụ được vẽ bằng mã nguồn trong dự án.
 
-Bản phát hành là một tệp `dist/index.html`, mở sẵn Ngày Hết Pin. `tests/fixtures/ban-goc.html` là bản cũ dùng để đối chiếu nhạc, đừng xoá.
+Bản phát hành là một tệp `dist/index.html`, mở sẵn Nếu bà cầm búa. `tests/fixtures/ban-goc.html` là bản cũ dùng để đối chiếu nhạc, đừng xoá.
 
 ## Chạy và dựng
 
@@ -20,7 +20,7 @@ Trang nhúng toàn bộ mã nên mở bằng trình duyệt là chạy, không c
 
 Mỗi lần đẩy lên nhánh main, GitHub Actions chạy kiểm tra rồi đưa game lên https://huytaicdt-bit.github.io/hem7/. Bước này đặt biến `SITE_URL` để link chia sẻ có ảnh bìa `chia-se.jpg`. Icon và tệp cài lên màn hình chính nằm trong `web/static/`.
 
-Mở sẵn một truyện bằng `?truyen=1` đến `?truyen=6`, hoặc `?truyen=goc`. Số này là số người chơi thấy, `web/start.js` đổi sang số trong mã.
+Mở sẵn một truyện bằng `?truyen=1` đến `?truyen=7`, hoặc `?truyen=goc`. Số này là số người chơi thấy, `web/start.js` đổi sang số trong mã.
 
 ## Hiệu ứng và bản xem thử
 
@@ -38,7 +38,7 @@ Thứ tự ghép tệp được khai báo trong src/manifest.cjs.
 - src/art/city.js vẽ thành phố, bầu trời và vết nứt giữa hai thế giới.
 - src/stories/stories.js giữ năm truyện và nội dung thoại.
 - src/stories/classic.js giữ nội dung bản gốc.
-- src/stories/finale.js giữ truyện Ngày Hết Pin.
+- src/stories/finale.js giữ truyện Ngày Hết Pin, src/stories/neu.js giữ truyện Nếu bà cầm búa.
 - src/ui/poster.js là xưởng poster.
 - trailer/pixel.cjs dựng trailer pixel 49,92 giây, gồm cả nhạc. Cần ffmpeg.
 - src/art/art.js vẽ màn hình, cảnh thoại và 22 khung ảnh chia sẻ.
@@ -46,7 +46,7 @@ Thứ tự ghép tệp được khai báo trong src/manifest.cjs.
 - src/game/game.js xử lý màn chơi, địch, vũ khí, trùm và chiến thắng.
 - src/core/player.js nối canvas với bàn phím, cảm ứng và audio.
 
-Số truyện trong mã: 1–5 là năm truyện đầu, 6 là bản gốc, 7 là Ngày Hết Pin. Người chơi thấy Ngày Hết Pin mang số 06, nhờ mảng order trong interface.js. Đừng đổi số trong mã vì kỷ lục của người chơi lưu theo số đó.
+Số truyện trong mã: 1–5 là năm truyện đầu, 6 là bản gốc, 7 là Ngày Hết Pin, 8 là Nếu bà cầm búa. Người chơi thấy hai truyện này mang số 06 và 07, nhờ mảng order trong interface.js. Đừng đổi số trong mã vì kỷ lục của người chơi lưu theo số đó.
 
 Sửa nguồn trong src/, rồi chạy npm run build. Không sửa trong dist/ vì lần dựng sau sẽ ghi đè.
 

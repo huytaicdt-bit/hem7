@@ -77,8 +77,8 @@ globalThis.H7UI=function(E,stories){
   const {rect:r,rectb:box,line,px,textC:small,center:mid,type:write}=E;
   const navy='#070c1b',paper='#fff9e0',steel='#7994b4',pale='#bbcee8',gold='#ffda76';
   const num=n=>String(n).padStart(2,'0');
-  // Thứ tự trên màn chọn. Số 6 trong mã là bản gốc nên Ngày Hết Pin mang số 7.
-  const order=[1,2,3,4,5,7];
+  // Thứ tự trên màn chọn. Số 6 trong mã là bản gốc nên từ Ngày Hết Pin trở đi, số trong mã lớn hơn số trên màn hình một đơn vị.
+  const order=[1,2,3,4,5,7,8];
   const tone=()=>stories[E.game.episode].color;
   function panel(x,y,w,h,col,fill){
     r(x+2,y,w-4,h,col);r(x,y+2,w,h-4,col);
@@ -146,7 +146,7 @@ globalThis.H7UI=function(E,stories){
     r(0,156,180,164,navy);r(0,155,180,1,a);
     // Tựa truyện và tiến độ nằm trong phần trời, để cả năm hàng đều chạm được.
     panel(5,34,39,14,'#485975',navy);
-    small(id===6?'6 TRUYỆN':'BẢN GỐC',24,39,paper);
+    small(id===6?'7 TRUYỆN':'BẢN GỐC',24,39,paper);
     panel(155,34,20,16,'#485975',navy);speaker(159,37,muted||blocked,paper);
     const [bx,bw]=full===null?[52,96]:[48,79];
     if(full!==null){panel(131,34,20,16,'#485975',navy);corners(136,37,full,paper);}
@@ -162,28 +162,28 @@ globalThis.H7UI=function(E,stories){
     if(story.classic){
       mid('NGÀY MẤT SÓNG',90,205,a,2);
       small('BẢN GỐC  /  4 MÀN',90,229,pale);
-      button('6 TRUYỆN MỚI',250,false,t);
+      button('7 TRUYỆN MỚI',250,false,t);
       button('CHƠI BẢN GỐC',285,true,t);
       small('KỶ LỤC '+E.best,90,312,steel);
       return;
     }
     const cursor=(t>>4)%2;
     order.forEach((i,row)=>{
-      const y=188+row*16,active=i===id,c=stories[i].color;
+      const y=187+row*14,active=i===id,c=stories[i].color;
       if(active){
-        panel(5,y,170,16,c,E.mix(navy,c,.16));
-        for(let i=0;i<164;i++)r(8+i,y+1,1,14,E.mix(navy,c,.31-.21*i/164));
-        triangle(9+cursor,y+4,c);
-      }else r(9,y+15,162,1,'#223049');
-      E.text(num(row+1),18,y+6,active?paper:steel);
-      write(stories[i].title,32,y+5,active?paper:pale);
-      if(stories[i].fresh&&!cleared.has(i)){panel(142,y+3,20,9,gold,gold);small('MỚI',152,y+5.5,navy);}
-      if(cleared.has(i))check(162,y+8,active?a:'#73d3a8');
-      else if(!active)r(166,y+6,3,3,c);
+        panel(5,y,170,14,c,E.mix(navy,c,.16));
+        for(let i=0;i<164;i++)r(8+i,y+1,1,12,E.mix(navy,c,.31-.21*i/164));
+        triangle(9+cursor,y+3,c);
+      }else r(9,y+13,162,1,'#223049');
+      E.text(num(row+1),18,y+5,active?paper:steel);
+      write(stories[i].title,32,y+4,active?paper:pale);
+      if(stories[i].fresh&&!cleared.has(i)){panel(142,y+2,20,9,gold,gold);small('MỚI',152,y+4.5,navy);}
+      if(cleared.has(i))check(162,y+7,active?a:'#73d3a8');
+      else if(!active)r(166,y+5,3,3,c);
     });
     button('CHƠI TRUYỆN '+num(order.indexOf(id)+1),286,true,t,5,116);
     button('POSTER',286,false,t,124,51);
-    small((cleared.size-Number(cleared.has(6)))+'/6   /   '+(E.best?'KỶ LỤC '+E.best:'SPACE ĐỂ CHƠI'),90,312,pale);
+    small((cleared.size-Number(cleared.has(6)))+'/7   /   '+(E.best?'KỶ LỤC '+E.best:'SPACE ĐỂ CHƠI'),90,312,pale);
   }
   function modal(state,t,muted){
     const a=tone(),s=E.game.s,pause=state.kind==='pause',won=state.kind==='won';

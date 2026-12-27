@@ -8,7 +8,7 @@ const bundled=[start,...sources.map(f=>fs.readFileSync(f,'utf8'))].join('\n');
 {
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
   assert.equal((html.match(/<canvas /g)||[]).length,1);
-  assert(html.includes('width="360" height="640"')&&html.includes('aspect-ratio:9/16'));
+  assert(html.includes('width="360" height="640"')&&!html.includes('aspect-ratio:9/16'));
   assert(!/<button|<h1|<p |fillText\(|strokeText\(/.test(html));
   const scripts=[...html.matchAll(/<script>([\s\S]+?)<\/script>/g)];
   assert.equal(scripts.length,1);
@@ -17,7 +17,7 @@ const bundled=[start,...sources.map(f=>fs.readFileSync(f,'utf8'))].join('\n');
   assert(!/\{\{\w+|<script[^>]+src=|https?:\/\//.test(html));
 }
 // Link mở sẵn đúng truyện, link lạ thì về truyện mới nhất.
-for(const [search,id] of [[undefined,7],['',7],['?truyen=1',1],['?truyen=05',5],['?truyen=6',7],['?truyen=goc',6],['?utm=zalo&truyen=3&x=1',3],['?truyen=7',7],['?truyen=33',7],['?truyen=constructor',7]]){
+for(const [search,id] of [[undefined,8],['',8],['?truyen=1',1],['?truyen=05',5],['?truyen=6',7],['?truyen=goc',6],['?utm=zalo&truyen=3&x=1',3],['?truyen=7',8],['?truyen=33',8],['?truyen=constructor',8]]){
   const page={location:{search}};require('node:vm').runInNewContext(start,page);
   assert.equal(page.H7_START,id,String(search));
 }
@@ -28,7 +28,7 @@ const until=(test,limit=15000)=>{
 assert.deepEqual([E.W,E.H,E.buf.BYTES_PER_ELEMENT],[360,640,4]);
 assert.equal(H7[6].cuts.flat().length,42);
 const portraits=new Set();
-for(let ep=1;ep<=7;ep++){
+for(let ep=1;ep<=8;ep++){
   G.select(ep);
   H7UI(E,H7).menu(40,new Set(),false);
   assert(E.buf.every(p=>(p>>>24)===255));
@@ -37,7 +37,7 @@ for(let ep=1;ep<=7;ep++){
   assert(details>1100,'Phải có chi tiết điểm ảnh riêng ở độ phân giải mới');
   portraits.add(E.buf.slice(66*E.W,300*E.W).join(','));
 }
-assert.equal(portraits.size,7);
+assert.equal(portraits.size,8);
 let count=0;
 const maxRows=[];
 for(const id of ids){
@@ -48,7 +48,7 @@ for(const id of ids){
     if(f.stage){assert(E.typeWidth(f.goal)<=174);assert(E.typeWidth(f.name)<=174);continue;}
     for(const line of f.lines){
       if(line[3])assert(G.sfx[line[3]]);
-      const n=E.lines(line[1],['hd','nar','guest','ma','unknown','la'].includes(line[0])?152:['pin','cu','vua'].includes(line[0])?119:122).length;
+      const n=E.lines(line[1],['hd','nar','guest','ma','unknown','la'].includes(line[0])?152:['pin','cu','vua','dum'].includes(line[0])?119:122).length;
       maxRows.push(n);assert(n<=4,line[1]);
     }
   }
@@ -62,7 +62,7 @@ for(const id of ids){
     };
     until(()=>E.dead,20000);
     assert(E.won);assert(steps.has(9)&&steps.has(7)&&steps.has(5)&&steps.has(3)&&steps.has(1));
-    assert.equal(G.s.money,[0,0,3,300,300,8,300,100][id]);
+    assert.equal(G.s.money,[0,0,3,300,300,8,300,100,6][id]);
     if(id===1)assert.equal(G.s.beat,4);
     if(id===3)assert(phases.has('viewer'));
     if(id===7){assert(phases.has('cinema'));assert.equal(top,9,'phải đủ 9 người');}

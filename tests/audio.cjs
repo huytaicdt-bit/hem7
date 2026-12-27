@@ -8,22 +8,22 @@ for(const [id,def] of Object.entries(old.E.game.sfx)){
   assert.equal(JSON.stringify(E.game.sfx[id]),JSON.stringify(def),id);
 }
 const mixes=new Map();
-for(let i=1;i<=7;i++){
+for(let i=1;i<=8;i++){
   E.game.select(i);
   assert.equal(JSON.stringify(E.game.song),JSON.stringify(base));
   for(let j=1;j<=4;j++){
     const score=E.arrange(E.game.song,j,i);
     if(mixes.has(score.mix))continue;
     const pcm=E.compose(score);
-    // Sáu truyện cũ giữ nguyên độ dài vòng nhạc; Ngày Hết Pin chạy 125 nhịp mỗi phút.
-    assert.equal(pcm.length,i===7?Math.floor(8*16*(60/125/4)*E.SR):origin.length);
+    // Sáu truyện cũ giữ nguyên độ dài vòng nhạc; Ngày Hết Pin chạy 125 nhịp mỗi phút, truyện búa sấm 140.
+    assert.equal(pcm.length,i>6?Math.floor(8*16*(60/(i===7?125:140)/4)*E.SR):origin.length);
     assert(pcm.every(n=>Number.isFinite(n)&&Math.abs(n)<1));
     if(j===1&&i<7)assert(pcm.every((x,k)=>x===origin[k]));
     for(const sample of mixes.values())assert(sample.length!==pcm.length||sample.some((x,k)=>x!==pcm[k]));
     mixes.set(score.mix,pcm);
   }
 }
-assert.equal(mixes.size,12);
+assert.equal(mixes.size,16);
 // Kiểm tra bản nhạc được dựng trước cũng khớp với đường phát trực tiếp.
 let source;
 global.URL={createObjectURL:blob=>blob.text,revokeObjectURL(){}};

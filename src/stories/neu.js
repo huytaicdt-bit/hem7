@@ -1,0 +1,37 @@
+// Truyện thứ bảy: nếu Bà Tư cầm búa sấm thì sao? Trùm là Tiến Sĩ Đùm, chặn mọi thứ bằng hai ngón tay, trừ dép.
+globalThis.H7.push({
+  title:'Nếu bà cầm búa',genre:'Nhại siêu anh hùng',color:'#7dff9a',key:'neu-ba-cam-bua',fresh:true,
+  hook:'Búa Thần Sấm rớt trúng nồi xôi. Tiến Sĩ Đùm kẹp nó bằng hai ngón tay.',
+  boss:'Tiến Sĩ Đùm',tower:'Cổng đa hẻm',win:'Lá lành đùm lá rách.',
+  sky:['#07132b','#12394a','#1f7a63','#c9d86a'],
+  goals:[['Búa rớt trúng hẻm','Hạ 20 bọ bằng búa sấm'],['Cổng đa hẻm','Phá cổng không gian'],['Hai ngón tay','Hắn giơ hai ngón: đổi sang dép!'],['Chè vô cực','Hứng đủ 6 viên, né chén dơ']],
+  taunts:['HAI NGÓN LÀ ĐỦ!','ĐÙM HẾT TỤI BÂY!','DÉP KHÔNG TÍNH!','QUỲ XUỐNG!'],
+  cuts:[
+   [['nar','Một cây búa từ trên trời rớt trúng nồi xôi của Cô Ba.','hammer','big'],
+    ['co','Má ơi! Búa nặng quá, con nhấc không nổi!','hammer'],
+    ['ba','Tránh ra. Cái này đóng đinh được nè.','lift','zap'],
+    ['dum','Búa đó là của đa hẻm! Bọ đâu, lấy về cho ta!','dum','alarm']],
+   [['sau','Bà quơ một phát, sét giật nguyên bầy!','hammer','zap'],
+    ['chin','Tuýt! Ai cho mở cổng không gian giữa hẻm?','portal','tuyt'],
+    ['ba','Để bà gõ cửa cái cổng đó.','portal']],
+   [['dum','Ta là Tiến Sĩ Đùm. Hai ngón tay là đủ.','two','ting'],
+    ['nar','Cả hẻm ném búa, ném xôi, thổi còi. Hắn kẹp lại hết.','two','ting'],
+    ['ba','Ờ. Vậy thử cái này nghen.','slipper'],
+    ['dum','Khoan! Dép thì không có tính!','scared','alarm']],
+   [['nar','Mặt nạ rớt xuống. Bên trong là một miếng lá chuối rách.','leaf','big'],
+    ['co','Ủa... lá gói xôi của con mà?','leaf'],
+    ['dum','Rách có một đường mà cô bỏ ta vô thùng rác. Ta chỉ muốn được đùm cái gì đó.','leaf'],
+    ['ba','Lá lành đùm lá rách. Vô đây.','wrap'],
+    ['dum','Nhưng... sáu viên chè vô cực văng tứ tung rồi!','balls','alarm'],
+    ['ba','Hứng lẹ! Rớt là uổng.','balls']],
+   [['ba','Đủ bộ sáu viên. Để bà búng một cái.','glove'],
+    ['dum','Đừng! Một nửa vũ trụ sẽ biến mất!','glove','alarm'],
+    ['nar','Tách! Một nửa... đống chén dơ biến mất.','dishes','bling'],
+    ['co','Má búng thêm cái nữa được hông?','dishes'],
+    ['ba','Nửa còn lại, mày rửa.','dishes']],
+   [['nar','Sáng hôm sau. Quầy xôi có nhân viên mới.','stall'],
+    ['dum','Xôi đùm lá chuối đây! Lá rách ta vá rồi!','stall','xoi'],
+    ['chin','Phi thuyền của ai đậu trước hẻm? Năm ngàn!','ufo','tuyt'],
+    ['dum','Ta có cả đa vũ trụ... mà hông có tiền lẻ.','ufo']]
+  ]
+});

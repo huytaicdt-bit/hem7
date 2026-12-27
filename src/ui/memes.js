@@ -1,7 +1,7 @@
 // Tiểu phẩm Hẻm 7. Mốc thời gian tính theo nhịp game (60 hình/giây).
 globalThis.H7Memes=function(E,kit){
   'use strict';
-  const {act,DEP,CU,KING,VUA_DAU,VUA}=kit;
+  const {act,DEP,CU,KING,DUM,VUA_DAU,VUA}=kit;
   const {sin,cos,PI,abs,min,max}=Math, clamp=x=>max(0,min(1,x));
   const {rect:r,oval:o,circ:dot,line,glow,center:txt,sprS:sp}=E;
   const ink='#100e26',white='#fff7da',gold='#ffda57',red='#ff4957',mint='#6cfde1',pink='#ff7eb8';
@@ -253,8 +253,8 @@ globalThis.H7Memes=function(E,kit){
   function bossArt(id,t){
     const angry=id==='tantrum',blink=t%17<5;
     const x=90+sin(t*.21)*(angry?10:3),y=170+(angry?hop(t)*13:0);
-    const king=E.game.episode===7;
-    const sprite=king?KING[angry?'dau':'dung']:angry?VUA_DAU:VUA;
+    const king=E.game.episode>6,body=E.game.episode===8?DUM:KING;
+    const sprite=king?body[angry?'dau':'dung']:angry?VUA_DAU:VUA;
     const k=king?2.65:1.65,eyeY=y-(king?34:25),spacing=king?7:13;
     // Hình router có lề phải rộng. Lấy tâm mặt làm trục khi lật.
     const mirror=angry&&t%18<9,face=king?sprite.w/2:angry?30.5:28.5;

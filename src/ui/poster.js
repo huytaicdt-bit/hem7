@@ -1,6 +1,6 @@
 // Xưởng poster: người chơi chọn nhân vật, nền, câu nói, ký tên rồi lưu ảnh 1080 × 1920.
 globalThis.H7Poster=function(E,stories){
-  const {act,KING,KING_MAT,PHONE,CU,VUA,VUA_MAT,DEP,CINE:C}=E.game.kit;
+  const {act,DUM,KING,KING_MAT,PHONE,CU,VUA,VUA_MAT,DEP,CINE:C}=E.game.kit;
   const {rect:r,center:mid,textC:txt,mix:M,sprS:sp,glow}=E,ink='#0a0818',white='#fff6df',gold='#ffd46e';
   const cast=[
     {name:'BÀ TƯ',c:'#cf8cff',ranks:['TRÙM CUỐI HẺM 7','DÉP BAY LÀ TRÚNG','HẾT PIN CHỨ KHÔNG HẾT LÌ'],draw:t=>act.put(1,'nhay',86,232+t,5.2)},
@@ -10,7 +10,8 @@ globalThis.H7Poster=function(E,stories){
     {name:'CẢ HẺM',c:'#8dffc4',ranks:['ĐỦ MẶT 9/9','CẢ HẺM CHỐNG LƯNG','CÒN THIẾU BẠN'],draw:t=>C.crew(9,t*9+40,232)},
     {name:'VUA HẾT PIN',c:'#ff8a4f',ranks:['CÒN 1% VẪN ĐÒI LÀM VUA','CHÚA TỂ SẬP NGUỒN','MỆT NHƯNG MÀ NGẦU'],draw:t=>{glow(90,150,80,78,'#ff7a3d',.4);sp(KING.danh,21,106+t,3);}},
     {name:'VUA MẤT SÓNG',c:'#5fe08a',ranks:['MỘT VẠCH CŨNG LÀ SÓNG','LAG LÀ NGHỆ THUẬT','ĐANG TẢI TÍNH CÁCH'],draw:t=>{glow(90,150,80,78,'#54c264',.35);sp(VUA,34,80+t,2);}},
-    {name:'MÁY CŨ',c:'#ffb98a',ranks:['XIN NGHỈ MỘT BỮA','PIN CHAI, TIM KHÔNG CHAI','ĐỪNG RÚT SẠC EM'],draw:t=>{glow(90,160,70,74,'#ffb36b',.45);sp(PHONE.met,51,114+t,6);}}
+    {name:'MÁY CŨ',c:'#ffb98a',ranks:['XIN NGHỈ MỘT BỮA','PIN CHAI, TIM KHÔNG CHAI','ĐỪNG RÚT SẠC EM'],draw:t=>{glow(90,160,70,74,'#ffb36b',.45);sp(PHONE.met,51,114+t,6);}},
+    {name:'TIẾN SĨ ĐÙM',c:'#7dff9a',ranks:['HAI NGÓN LÀ ĐỦ','ĐÙM CẢ THẾ GIỚI','SỢ ĐÚNG MỘT CHIẾC DÉP'],draw:t=>{glow(90,150,80,78,'#5dff9a',.4);sp(DUM.danh,21,106+t,3);}}
   ];
   const quotes=['CÒN 1% LÀ CÒN CHIẾN!','MỆT THÌ SẠC. SẠC XONG QUẬY TIẾP.','HẾT PIN XÃ HỘI, XIN PHÉP VỀ TRƯỚC.','ĐỪNG GỌI. ĐANG SẠC.',
     'CHƯA ĂN XÔI THÌ KHOAN CỨU THẾ GIỚI.','AI TẮT WI-FI CỦA BÀ?','HẺM NHỎ MÀ CÁI GÌ CŨNG CÓ.','NGHỈ MỘT BỮA CHỨ CÓ NGHỈ LUÔN ĐÂU.','DÉP THÌ CÓ, KIÊN NHẪN THÌ HẾT.',

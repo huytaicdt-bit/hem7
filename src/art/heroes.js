@@ -36,6 +36,7 @@ globalThis.H7Heroes=function(E,{paint,heads}){
     nem:  {n:[27,28.5],h:[23,38],ab:[[17,33],[14,37]],af:[[37,28],[44,27]],lb:[[18,41],[13,44]],lf:[[31,40],[34,44]],m:'shout'},
     nhay: {n:[25,26],h:[23,35],ab:[[14,26],[10,20]],af:[[34,24],[38,16]],lb:[[17,37],[12,40]],lf:[[30,34],[31,40]],m:'shout'},
     oai:  {n:[24,28],h:[24,38],ab:[[13.5,32],[17,36.5]],af:[[34.5,32],[31,36.5]],lb:[[19,41.5],[16,44]],lf:[[29,41.5],[32,44]],m:'angry'},
+    coi:  {n:[27,31],h:[22,38],ab:[[17,34],[14,31]],af:[[33,37],[32,42]],lb:[[18,41],[15,44]],lf:[[28,37],[33,43]],m:'angry',free:true},
     kham: {n:[24,29],h:[24,38],ab:[[15,34],[19,37]],af:[[33,34],[29,37]],lb:[[20.5,41],[19.5,44]],lf:[[27.5,41],[28.5,44]],m:'tired'}
   };
   function limb(t,a,b,c,w,[base,light,shade]){
@@ -100,7 +101,7 @@ globalThis.H7Heroes=function(E,{paint,heads}){
     4(t,[x,y]){t.l(x,y-1,x+3,y-10,ink,2);t.l(x+.3,y-1,x+3.2,y-9.6,'#a7643a',1.1);t.l(x,y-1.4,x+2.8,y-9.4,'#dc9a5d',.4);}
   };
   function draw(id,name,side){
-    const q=poses[name],look=wear[id][side];
+    const bare=name.endsWith('0'),pose=bare?name.slice(0,-1):name,q=bare?{...poses[pose],free:true}:poses[name],look=wear[id][side];name=pose;
     return paint(24,24,(t,blink)=>{
       const head=shift(t,q.n[0]-(id===3?13:11.5),q.n[1]-(id===3?17.5:id===2?17.6:18.2)+(id===1?.2:0));
       if(id===1)scarf(t,q.n,name.charCodeAt(4)||0,q.n[0]<q.h[0]?-1:1);
@@ -159,10 +160,10 @@ globalThis.H7Heroes=function(E,{paint,heads}){
     return {...s,data:spin(s.data),blink:spin(s.blink)};
   }
   const cache=new Map();
-  // act(1..4, dáng, 0 = Hẻm 7, 1 = Hẻm 7/1)
+  // act(1..4, dáng, 0 = Hẻm 7, 1 = Hẻm 7/1). Thêm số 0 sau tên dáng để bỏ đạo cụ, như 'danh0'.
   const act=(id,name='dung',side=0)=>{
     const key=id+name+side;
-    if(!cache.has(key))cache.set(key,id===3&&!poses[name].free?bike(name,side):draw(id,name,side));
+    if(!cache.has(key))cache.set(key,id===3&&!name.endsWith('0')&&!poses[name].free?bike(name,side):draw(id,name,side));
     return cache.get(key);
   };
   // Vẽ theo bàn chân: (x, y) là điểm chạm đất, k là độ phóng.
@@ -171,6 +172,8 @@ globalThis.H7Heroes=function(E,{paint,heads}){
     E.sprS(s,x-s.w*k/2,down?y-k:y-(s.h-1)*k,k,flip,tint,down);
   };
   act.poses=Object.keys(poses);
+  // Chỗ đặt đạo cụ trong bàn tay trước, tính từ điểm chạm đất.
+  act.hand=(name,k=1,flip=false)=>{const [x,y]=poses[name.replace(/0$/,'')].af[1];return [(x-24)*k/2*(flip?-1:1),(y-46)*k/2];};
 
   // ---------- Vua Hết Pin và đạo cụ của Ngày Hết Pin ----------
   function king(state){
