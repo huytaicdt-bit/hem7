@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hẻm 7 · Bà Tư</title>
+<style>
+body{background:#100e20;color:#fff6df;font:16px system-ui;margin:4vw auto;width:min(94%,1280px)}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,44%),1fr));gap:18px}
+a{color:#ffcb78;text-decoration:none;font-weight:bold}a:hover{color:white}
+canvas{display:block;width:100%;image-rendering:pixelated;margin-bottom:10px}
+small{color:#cbc3e2}h1{margin-bottom:4px}
+</style>
+<h1>Hẻm 7 · Bà Tư</h1>
+<p>Chạm vào từng mẫu để tải PNG 640 × 640.　<a id="all" download="hem7-10.png">Tải cả bảng ↓</a></p>
+<main></main>
+<script src="../src/art/bots.js"></script>
+<script src="../src/art/atlas.js"></script>
+<script src="icon-art.js"></script>
+<script>
+const sheet=surface(1320,612);
+sheet.fillStyle='#100e20';sheet.fillRect(0,0,1320,612);
+themes.forEach(([name],i)=>{
+ const c=render(i),id=String(i+1).padStart(2,'0');
+ const a=document.createElement('a');a.download='hem7-'+id+'.png';a.href=c.toDataURL();
+ a.append(c,id+' · '+name);document.querySelector('main').append(a);
+ const x=20+i%5*260,y=18+Math.floor(i/5)*298;
+ sheet.drawImage(c,x,y,240,240);sheet.font='bold 18px system-ui';sheet.fillStyle='#fff6df';
+ sheet.fillText(id+'   '+name,x+5,y+266);
+});
+document.querySelector('#all').href=sheet.canvas.toDataURL();
+</script>
+</html>

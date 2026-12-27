@@ -63,7 +63,10 @@
       out.imageSmoothingEnabled=false;out.drawImage(source,0,0,full.width,full.height);
       const link=document.createElement('a');
       link.download=name;
-      link.href=full.toDataURL('image/png');link.click();
+      link.href=full.toDataURL('image/png');
+      if(window.Hem7Android){
+        if(!window.Hem7Android.savePhoto(link.href.split(',')[1]))throw new Error('PNG');
+      }else link.click();
       notice='ĐÃ TẠO ẢNH PNG';E.sfx('coin');
     }catch{notice='CHỤP MÀN HÌNH ĐỂ LƯU';}
     noticeUntil=performance.now()+1500;

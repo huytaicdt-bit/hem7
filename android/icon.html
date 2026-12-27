@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hẻm 7 · Hoàng hôn</title>
+<style>
+body{background:#100e20;color:#fff6df;text-align:center;font:16px system-ui}
+canvas{width:min(42vw,320px);margin:1vw;image-rendering:pixelated;border-radius:22%}
+canvas:first-child{border-radius:50%}
+a{color:#ffcb78}
+</style>
+<h1>Hẻm 7 · Hoàng hôn</h1>
+<main></main>
+<a download="hero.png">Tải lớp icon Android</a>
+<script src="../src/art/bots.js"></script>
+<script src="../src/art/atlas.js"></script>
+<script src="icon-art.js"></script>
+<script>
+const icon=render(6,true);
+for(let i=0;i<2;i++){
+  const preview=surface(320);
+  preview.drawImage(icon,80,80,320,320,0,0,320,320);
+  document.querySelector('main').append(preview.canvas);
+}
+document.querySelector('a').href=icon.toDataURL();
+</script>
+</html>
