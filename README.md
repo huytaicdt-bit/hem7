@@ -4,7 +4,7 @@
 
 Miễn phí, không cần cài đặt, chơi được trên điện thoại và máy tính.
 
-Game hành động pixel art chạy trên trình duyệt. Bà Tư ném dép, Cô Ba bán xôi, Chú Sáu xe ôm và Ông Chín bảo vệ cùng nhau cứu con hẻm khỏi mất sóng, hết pin và hoá đơn tiền mạng. Game có sáu truyện và một bản gốc, mỗi truyện bốn màn, chơi được trên máy tính và điện thoại dọc.
+Game hành động pixel art chạy trên trình duyệt. Bà Tư ném dép, Cô Ba bán xôi, Chú Sáu xe ôm và Ông Chín bảo vệ cùng nhau cứu con hẻm khỏi mất sóng, hết pin và hoá đơn tiền mạng. Game có bảy truyện và một bản gốc, mỗi truyện bốn màn, chơi được trên máy tính và điện thoại dọc.
 
 [![Cả Hẻm 7 bước ra giữa mưa](docs/images/hem7-trailer-dien-anh-bia.png)](https://huytaicdt-bit.github.io/hem7/)
 
@@ -17,7 +17,8 @@ Game hành động pixel art chạy trên trình duyệt. Bà Tư ném dép, Cô
 | [03 · Còn một người đang xem](https://huytaicdt-bit.github.io/hem7/?truyen=3) | Người xem tăng vọt sau một cú đập dép. |
 | [04 · Ai hốt ba trăm ngàn?](https://huytaicdt-bit.github.io/hem7/?truyen=4) | Nhìn kỹ hạt mưa trong camera. |
 | [05 · Nhà mình hồi đó](https://huytaicdt-bit.github.io/hem7/?truyen=5) | Căn nhà đã dỡ mười năm vẫn phát Wi-Fi. |
-| [06 · Ngày Hết Pin](https://huytaicdt-bit.github.io/hem7/?truyen=6) **(mới)** | Cả hẻm còn đúng 1% pin. Ai đang giữ ổ cắm? |
+| [06 · Ngày Hết Pin](https://huytaicdt-bit.github.io/hem7/?truyen=6) | Cả hẻm còn đúng 1% pin. Ai đang giữ ổ cắm? |
+| [07 · Nếu bà cầm búa](https://huytaicdt-bit.github.io/hem7/?truyen=7) **(mới)** | Trùm đỡ búa bằng hai ngón tay. Vậy hắn sợ gì? |
 | [Bản gốc · Ngày Mất Sóng](https://huytaicdt-bit.github.io/hem7/?truyen=goc) | Ai đã tắt Wi-Fi của Bà Tư? |
 
 ## Tự dựng trên máy
@@ -49,6 +50,7 @@ Xem cả 10 mẫu trong `android/icon-gallery.html` hoặc chạy `npm run icon 
 | `npm run dev` | Xem thử tại http://localhost:5173, tải lại trang là thấy mã mới |
 | `npm run dev -- --lan` | Như trên, cho cả điện thoại cùng Wi-Fi vào chơi thử |
 | `npm run build` | Dựng game vào `dist/` |
+| `npm run video -- tat-ca` | Dựng loạt video ngắn vào `video/out/` |
 | `npm test` | Dựng rồi chạy toàn bộ kiểm tra, khoảng hai phút |
 
 Khi chỉ sửa một truyện, kiểm nhanh bằng `node tests/stories.cjs --full --only=7` sau khi dựng.
@@ -59,14 +61,15 @@ Khi chỉ sửa một truyện, kiểm nhanh bằng `node tests/stories.cjs --fu
 |---|---|
 | `src/core/` | `engine.js` (khung hình, âm thanh, thời gian), `player.js` (bàn phím, cảm ứng, phát tiếng) |
 | `src/game/` | Luật chơi, địch, trùm |
-| `src/stories/` | Lời thoại: `stories.js` (01–05), `finale.js` (06), `classic.js` (bản gốc) |
-| `src/art/` | Nhân vật và bot (`atlas.js`, `heroes.js`, `bots.js`), cảnh vẽ (`art.js`, `city.js`, `cinema.js`) |
+| `src/stories/` | Lời thoại: `stories.js` (01–05), `finale.js` (06), `neu.js` (07), `classic.js` (bản gốc) |
+| `src/art/` | Nhân vật và bot (`atlas.js`, `heroes.js`, `bots.js`, khách mời `khach.js`), cảnh vẽ (`art.js`, `city.js`, `cinema.js`) |
 | `src/ui/` | Menu và album (`interface.js`), xưởng poster (`poster.js`), hiệu ứng ăn mừng (`memes.js`) |
 | `src/manifest.cjs` | Thứ tự ghép các tệp mã |
 | `web/` | Khung trang HTML, `start.js` chọn truyện mở sẵn theo link, `static/` chứa icon, ảnh chia sẻ và tệp cài lên điện thoại |
 | `scripts/` | Dựng game và xem thử |
 | `tests/` | Các bài kiểm tra, `fixtures/` giữ bản cũ để đối chiếu nhạc |
 | `trailer/` | Trailer điện ảnh và trailer pixel (`pixel.cjs`) |
+| `video/` | Loạt video ngắn cho TikTok và Shorts, xem [cẩm nang](docs/video-ngan.md) |
 | `docs/` | Tài liệu và ảnh |
 | `dist/`, `archive/` | Bản dựng và tệp cũ, chỉ có trên máy, không vào git |
 
@@ -74,7 +77,7 @@ Toàn bộ hình được vẽ bằng mã lên khung 360 × 640, màu RGBA 32-bi
 
 ### Những điều dễ vấp
 
-- **Số truyện trong mã khác số người chơi thấy.** Trong mã, 6 là bản gốc và 7 là Ngày Hết Pin, còn trên màn hình Ngày Hết Pin mang số 06. Đừng đổi số trong mã, vì kỷ lục của người chơi lưu theo số đó.
+- **Số truyện trong mã khác số người chơi thấy.** Trong mã, 6 là bản gốc, 7 là Ngày Hết Pin và 8 là Nếu bà cầm búa, còn trên màn hình hai truyện sau mang số 06 và 07. Đừng đổi số trong mã, vì kỷ lục của người chơi lưu theo số đó.
 - **Nhạc màn đầu phải giữ nguyên từng mẫu.** `tests/audio.cjs` so nhạc với `tests/fixtures/ban-goc.html`, nên đừng xoá tệp này.
 - **Thêm tệp mã mới** thì phải khai báo trong `src/manifest.cjs`.
 - **Đừng sửa trong `dist/`**, vì lần dựng sau sẽ ghi đè.

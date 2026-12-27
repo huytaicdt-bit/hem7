@@ -13,6 +13,7 @@
     "build": "node scripts/build.cjs",
     "apk": "node scripts/android.cjs",
     "icon": "node scripts/android-icon.cjs",
+    "video": "node video/dung.cjs",
     "test": "npm run build && node tests/all.cjs"
   }
 }

@@ -7,6 +7,10 @@
 # Video, gói ZIP và mã cũ, chỉ giữ trên máy. Hãy sao lưu riêng.
 /archive/
 /trailer/out/
+/video/out/
+# Mẫu nhạc cụ (tải lại bằng node video/tai-mau.cjs) và ffmpeg
+/video/mau/
+/video/cong-cu/
 *.mp4
 __pycache__/
 node_modules/

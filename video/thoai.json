@@ -1,0 +1,52 @@
+{
+  "giong": {
+    "nar": "Minh Triết",
+    "ba": "Mỹ Duyên",
+    "co": "Thục Đoan",
+    "sau": "Thái Sơn",
+    "chin": "Đức Trí",
+    "dum": "Adam",
+    "nhen": "Thùy Dung"
+  },
+  "cau": {
+    "bua_mo": {"ai": "nar", "chu": "Nếu Bà Tư cầm búa Thần Sấm đánh Tiến Sĩ Đùm thì sao?"},
+    "bua_hai": {"ai": "dum", "chu": "Hai ngón... là đủ."},
+    "bua_ba": {"ai": "ba", "chu": "Ờ. Vậy thử cái này nghen."},
+    "bua_co": {"ai": "co", "chu": "Chạy! Má cởi dép rồi!"},
+    "bua_khoan": {"ai": "dum", "chu": "Khoan! Dép thì không có tính!"},
+    "bua_sao": {"ai": "dum", "chu": "Sao nó... quẹo được?"},
+    "bua_dinh": {"ai": "ba", "chu": "Còn cái búa này, để đóng đinh."},
+
+    "bung_mo": {"ai": "nar", "chu": "Nếu Bà Tư đeo găng tay vô cực thì sao?"},
+    "bung_du": {"ai": "ba", "chu": "Sáu viên chè. Đủ bộ."},
+    "bung_dung": {"ai": "dum", "chu": "Đừng búng! Một nửa vũ trụ sẽ biến mất!"},
+    "bung_co": {"ai": "co", "chu": "Má ơi, đừng mà!"},
+    "bung_ke": {"ai": "ba", "chu": "Kệ."},
+    "bung_chen": {"ai": "co", "chu": "Ủa? Đống chén dơ... mất một nửa rồi!"},
+    "bung_rua": {"ai": "ba", "chu": "Nửa còn lại, mày rửa."},
+
+    "nhen_mo": {"ai": "nar", "chu": "Nếu Anh Nhện về Hẻm Bảy thì sao?"},
+    "nhen_dau": {"ai": "nhen", "chu": "Ủa? Nhà cao tầng đâu hết rồi?"},
+    "nhen_hai": {"ai": "sau", "chu": "Đi đâu? Hai chục!"},
+    "nhen_cao": {"ai": "nhen", "chu": "Dạ, chở con tới chỗ nào cao cao."},
+    "nhen_om": {"ai": "sau", "chu": "Ôm chặt nghen!"},
+    "nhen_toi": {"ai": "sau", "chu": "Tới rồi. Ba tầng, cao nhất xóm!"},
+
+    "xe_mo": {"ai": "nar", "chu": "Nếu Tiến Sĩ Đùm đậu phi thuyền trước hẻm thì sao?"},
+    "xe_quy": {"ai": "dum", "chu": "Quỳ xuống! Ta là Đùm!"},
+    "xe_nam": {"ai": "chin", "chu": "Đùm gì cũng năm ngàn."},
+    "xe_vu": {"ai": "dum", "chu": "Ta có cả đa vũ trụ!"},
+    "xe_le": {"ai": "chin", "chu": "Có tiền lẻ hông?"},
+    "xe_hong": {"ai": "dum", "chu": "Dạ... hông."},
+    "xe_rua": {"ai": "chin", "chu": "Vậy rửa chén trừ nợ."},
+
+    "dau_bua": {"ai": "nar", "chu": "Dép Bà Tư đấu với búa Thần Sấm. Bạn chọn ai?"},
+    "dau_bon": {"ai": "nar", "chu": "Dép, búa, xôi, và hai ngón tay. Ai sống sót cuối cùng?"},
+    "dau_het": {"ai": "nar", "chu": "Trận sau, ai đấu với ai? Bình luận đi!"},
+
+    "trum_mo": {"ai": "nar", "chu": "Trùm này chặn mọi thứ, chỉ bằng hai ngón tay."},
+    "trum_xoi": {"ai": "nar", "chu": "Xôi? Chặn. Còi? Chặn luôn."},
+    "trum_dep": {"ai": "nar", "chu": "Nó chỉ sợ đúng một thứ."},
+    "trum_choi": {"ai": "nar", "chu": "Chơi miễn phí, không cần cài. Link ở trang cá nhân."}
+  }
+}
