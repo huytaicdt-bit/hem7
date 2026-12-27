@@ -1,13 +1,13 @@
 # Hẻm 7 Avenjer: Ngày Mất Sóng
 
-> Mở [Ngày Mất Sóng 32-bit](hem7avenfer.html), [màn chọn truyện](index.html) hoặc [hướng dẫn chơi](HUONG-DAN-CHOI.md). Bản 16-bit lưu tại [legacy/hem7avenfer.html](legacy/hem7avenfer.html).
+> Mở `dist/index.html?truyen=goc` để chơi Ngày Mất Sóng, hoặc đọc [hướng dẫn chơi](huong-dan-choi.md). Bản 16-bit lưu tại [tests/fixtures/ban-goc.html](../tests/fixtures/ban-goc.html).
 
 Game hành động pixel art 32-bit chạy trên trình duyệt, chơi được cả trên máy tính và điện thoại. Một biệt đội hàng xóm đời thường của Hẻm 7 đứng lên cứu con hẻm (và "cả thế giới") khỏi thảm hoạ mất wifi. Đây là trò nhại các khuôn mẫu chung của phim biệt đội siêu anh hùng; mọi nhân vật, cốt truyện, hình ảnh và âm thanh đều tự làm.
 
 - **Thể loại:** hành động bắn tự động, có cốt truyện, 4 màn
 - **Thời lượng:** khoảng 2 phút 20 giây khi máy tự chơi, thay đổi theo tốc độ đọc thoại
 - **Tông màu:** xanh lá tối, u ám
-- **Đồ họa** dùng khung dọc 360 × 640. Bản 32-bit nằm trong `series/`. Tệp `game.js` ở thư mục gốc lưu mã cũ để tham khảo.
+- **Đồ họa** dùng khung dọc 360 × 640. Bản 32-bit nằm trong `src/`. Mã cũ `game.js` nằm trong `archive/` trên máy và trong lịch sử git.
 
 ## Nhân vật
 
@@ -57,10 +57,10 @@ Game hành động pixel art 32-bit chạy trên trình duyệt, chơi được 
 ## Kiểm thử
 
 - Bản Ngày Mất Sóng 32-bit thắng cả 4 lượt tự chơi, mất khoảng 135–139 giây mỗi lượt.
-- Kiểm tra bằng `node series/test-all.cjs`.
+- Kiểm tra bằng `npm test`.
 
 ## Lưu ý khi đăng
 
-- Tên truyện được cấu hình trong `series/classic.js` và `series/stories.js`.
+- Tên truyện được cấu hình trong `src/stories/classic.js` và `src/stories/stories.js`.
 - Tên "Avenjer" đọc gần tên thương hiệu phim; có thể bị khiếu nại khi đăng game hoặc bật kiếm tiền. Không dùng tên, logo, kiểu chữ, nhạc, câu thoại hay nhân vật của phim gốc trong game, ảnh bìa và mô tả.
 - Trailer chính của Ngày Hết Pin là `hem7-trailer-dien-anh.mp4` (ngang) và `hem7-trailer-dien-anh-doc.mp4` (dọc). Bản pixel 50 giây trước đó là `hem7-trailer-50s.mp4`. Video trailer cũ (`videos_v8/11-biet-doi-hem-7-trailer-vi-khong-loi.mp4`) vẫn ghi tên cũ "Biệt Đội Hẻm 7: Ngày Mất Sóng" và tông màu cũ.

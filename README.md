@@ -2,62 +2,56 @@
 
 Game hành động pixel art chạy trên trình duyệt. Bà Tư ném dép, Cô Ba bán xôi, Chú Sáu xe ôm và Ông Chín bảo vệ cùng nhau cứu con hẻm khỏi mất sóng, hết pin và hoá đơn tiền mạng. Game có sáu truyện và một bản gốc, mỗi truyện bốn màn, chơi được trên máy tính và điện thoại dọc.
 
-![Cả Hẻm 7 bước ra giữa mưa](hem7-trailer-dien-anh-bia.png)
+![Cả Hẻm 7 bước ra giữa mưa](docs/images/hem7-trailer-dien-anh-bia.png)
 
 ## Chơi ngay
 
-[Xem thử 20 meme](xem-meme.html) để chọn, tua hoặc bật tiếng từng hoạt cảnh. Trang này chạy ngoại tuyến và được tạo cùng game bằng `node series/build.cjs`.
-
-Mở [index.html](index.html) bằng trình duyệt. Game không cần cài đặt, máy chủ hay mạng.
-
-Cách điều khiển, danh sách truyện, album ảnh và xưởng poster nằm trong [HUONG-DAN-CHOI.md](HUONG-DAN-CHOI.md).
-
-## Sửa và dựng lại
-
-Chỉ cần Node.js (đã chạy với bản 20). Dự án không dùng gói npm nào.
+Cần [Node.js](https://nodejs.org) 20 trở lên. Dự án không dùng gói npm nào, nên không phải chạy `npm install`.
 
 ```powershell
-node series/build.cjs
-node series/test-all.cjs
+npm run build
 ```
 
-1. Sửa mã trong `series/`. Đừng sửa thẳng các tệp HTML, vì lần dựng sau sẽ ghi đè.
-2. `build.cjs` ghép mã thành tám tệp HTML tự chạy.
-3. `test-all.cjs` chạy toàn bộ kiểm tra, mất hơn một phút.
+Sau đó mở `dist/index.html` bằng trình duyệt. Tệp này tự chạy, không cần máy chủ hay mạng. Thêm `?truyen=3` vào sau link để mở sẵn truyện 3, `?truyen=goc` để mở bản gốc. `dist/xem-meme.html` là trang xem thử 20 meme.
 
-Khi chỉ sửa một truyện, kiểm nhanh bằng `node series/test.cjs --full --only=7`.
+Cách điều khiển, danh sách truyện, album ảnh và xưởng poster nằm trong [hướng dẫn chơi](docs/huong-dan-choi.md).
 
-## Dự án hoạt động thế nào
+## Các lệnh
 
-```mermaid
-flowchart LR
-  A["series/*.js<br/>mã, hình, nhạc, lời thoại"] --> B["series/build.cjs"]
-  B --> C["index.html<br/>phien-ban/*.html<br/>hem7avenfer.html"]
-  A --> D["series/trailer.cjs"] --> E["Trailer pixel 50 giây"]
-  A --> F["trailer/<br/>phim trường 3D, nhạc, lồng tiếng"] --> G["Trailer điện ảnh 52,5 giây"]
-```
-
-Toàn bộ hình được vẽ bằng mã lên khung 360 × 640, màu RGBA 32-bit. Nhạc và tiếng động cũng được tổng hợp bằng mã. Vì vậy mỗi tệp HTML chỉ khoảng 250 KB và chạy được khi không có mạng.
-
-| Phần | Tệp trong `series/` |
+| Lệnh | Việc |
 |---|---|
-| Lõi: khung hình, âm thanh, thời gian | `engine.js` |
-| Ăn mừng, phản ứng, âm thanh và trang xem thử | `memes.js`, `meme-preview.html` |
-| Luật chơi, địch, trùm | `game.js` |
-| Bàn phím, cảm ứng, phát tiếng | `player.js` |
-| Menu, thanh trạng thái, album | `interface.js` |
-| Lời thoại và cốt truyện | `stories.js` (01–05), `finale.js` (06), `classic.js` (bản gốc) |
-| Nhân vật và bot | `atlas.js`, `heroes.js`, `bots.js` |
-| Cảnh vẽ, phố đêm, cảnh kiểu trailer | `art.js`, `city.js`, `cinema.js` |
-| Xưởng poster | `poster.js` |
-| Khung trang HTML | `shell.html` |
+| `npm run dev` | Xem thử tại http://localhost:5173, tải lại trang là thấy mã mới |
+| `npm run dev -- --lan` | Như trên, cho cả điện thoại cùng Wi-Fi vào chơi thử |
+| `npm run build` | Dựng game vào `dist/` |
+| `npm test` | Dựng rồi chạy toàn bộ kiểm tra, khoảng hai phút |
+
+Khi chỉ sửa một truyện, kiểm nhanh bằng `node tests/stories.cjs --full --only=7` sau khi dựng.
+
+## Cấu trúc
+
+| Thư mục | Nội dung |
+|---|---|
+| `src/core/` | `engine.js` (khung hình, âm thanh, thời gian), `player.js` (bàn phím, cảm ứng, phát tiếng) |
+| `src/game/` | Luật chơi, địch, trùm |
+| `src/stories/` | Lời thoại: `stories.js` (01–05), `finale.js` (06), `classic.js` (bản gốc) |
+| `src/art/` | Nhân vật và bot (`atlas.js`, `heroes.js`, `bots.js`), cảnh vẽ (`art.js`, `city.js`, `cinema.js`) |
+| `src/ui/` | Menu và album (`interface.js`), xưởng poster (`poster.js`), hiệu ứng ăn mừng (`memes.js`) |
+| `src/manifest.cjs` | Thứ tự ghép các tệp mã |
+| `web/` | Khung trang HTML, `start.js` chọn truyện mở sẵn theo link |
+| `scripts/` | Dựng game và xem thử |
+| `tests/` | Các bài kiểm tra, `fixtures/` giữ bản cũ để đối chiếu nhạc |
+| `trailer/` | Trailer điện ảnh và trailer pixel (`pixel.cjs`) |
+| `docs/` | Tài liệu và ảnh |
+| `dist/`, `archive/` | Bản dựng và tệp cũ, chỉ có trên máy, không vào git |
+
+Toàn bộ hình được vẽ bằng mã lên khung 360 × 640, màu RGBA 32-bit. Nhạc và tiếng động cũng được tổng hợp bằng mã. Vì vậy game chỉ nặng khoảng 250 KB và chạy được khi không có mạng.
 
 ### Những điều dễ vấp
 
 - **Số truyện trong mã khác số người chơi thấy.** Trong mã, 6 là bản gốc và 7 là Ngày Hết Pin, còn trên màn hình Ngày Hết Pin mang số 06. Đừng đổi số trong mã, vì kỷ lục của người chơi lưu theo số đó.
-- **Nhạc màn đầu phải giữ nguyên từng mẫu.** `test-audio.cjs` so nhạc với bản cũ trong `legacy/`, nên đừng xoá thư mục này.
-- **Thêm tệp mã mới** thì phải khai báo trong danh sách `scripts` của `build.cjs`.
-- **`game.js` ở thư mục gốc** là mã cũ giữ làm tư liệu, không tham gia dựng game.
+- **Nhạc màn đầu phải giữ nguyên từng mẫu.** `tests/audio.cjs` so nhạc với `tests/fixtures/ban-goc.html`, nên đừng xoá tệp này.
+- **Thêm tệp mã mới** thì phải khai báo trong `src/manifest.cjs`.
+- **Đừng sửa trong `dist/`**, vì lần dựng sau sẽ ghi đè.
 
 ## Trailer
 
@@ -68,7 +62,7 @@ Toàn bộ hình được vẽ bằng mã lên khung 360 × 640, màu RGBA 32-bi
 | `hem7-trailer-dien-anh-tieng-viet.mp4`, `hem7-trailer-dien-anh-doc-tieng-viet.mp4` | Hai bản lồng tiếng Việt |
 | `hem7-trailer-50s.mp4` | Trailer pixel 50 giây bản trước |
 
-**Các video này không nằm trong git** vì quá nặng, hãy sao lưu riêng. Cách dựng lại nằm trong [trailer/README.md](trailer/README.md).
+**Các video này không nằm trong git** vì quá nặng. Chúng nằm trong `archive/` trên máy, hãy sao lưu riêng. Cách dựng lại nằm trong [trailer/README.md](trailer/README.md).
 
 ## Trước khi phát hành
 
@@ -78,8 +72,8 @@ Toàn bộ hình được vẽ bằng mã lên khung 360 × 640, màu RGBA 32-bi
 
 ## Tài liệu khác
 
-- [HUONG-DAN-CHOI.md](HUONG-DAN-CHOI.md): hướng dẫn cho người chơi.
-- [MO-TA-GAME.md](MO-TA-GAME.md): nhân vật và cốt truyện của bản gốc.
-- [REVIEW-VA-5-KICH-BAN-HEM-7.md](REVIEW-VA-5-KICH-BAN-HEM-7.md): nhận xét bản gốc và kịch bản năm truyện đầu.
-- [handoff.md](handoff.md): ghi chú kỹ thuật để người sau làm tiếp.
+- [Hướng dẫn chơi](docs/huong-dan-choi.md)
+- [Mô tả game](docs/mo-ta-game.md): nhân vật và cốt truyện của bản gốc.
+- [Nhận xét bản gốc và kịch bản năm truyện đầu](docs/review-va-5-kich-ban.md)
+- [Ghi chú kỹ thuật](docs/ghi-chu-ky-thuat.md) để người sau làm tiếp.
 - [trailer/README.md](trailer/README.md): cách dựng trailer điện ảnh và các nguồn mở đã dùng.

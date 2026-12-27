@@ -4,8 +4,11 @@
   "private": true,
   "description": "Hẻm 7 Avenjer, game hành động pixel art chạy trên trình duyệt",
   "license": "MIT",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
+    "dev": "node scripts/dev.cjs",
     "build": "node scripts/build.cjs",
     "test": "npm run build && node tests/all.cjs"
   }

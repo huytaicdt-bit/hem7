@@ -3,19 +3,23 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const {files:sources,ids}=require('../scripts/load.cjs');
 const G=E.game, root=path.join(__dirname,'..','dist'), full=process.argv.includes('--full');
-const files=fs.readdirSync(path.join(root,'phien-ban')).filter(f=>f.endsWith('.html')).sort();
-assert.equal(files.length,6);
-const bundled=sources.map(f=>fs.readFileSync(f,'utf8')).join('\n');
-for(const [idx,file] of ['index.html',...files.map(f=>'phien-ban/'+f),'hem7avenfer.html'].entries()){
-  const html=fs.readFileSync(path.join(root,file),'utf8');
+const start=fs.readFileSync(path.join(__dirname,'..','web','start.js'),'utf8');
+const bundled=[start,...sources.map(f=>fs.readFileSync(f,'utf8'))].join('\n');
+{
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
   assert.equal((html.match(/<canvas /g)||[]).length,1);
   assert(html.includes('width="360" height="640"')&&html.includes('aspect-ratio:9/16'));
   assert(!/<button|<h1|<p |fillText\(|strokeText\(/.test(html));
   const scripts=[...html.matchAll(/<script>([\s\S]+?)<\/script>/g)];
   assert.equal(scripts.length,1);
-  assert(scripts[0][1].trim()===('globalThis.H7_START='+[7,1,2,3,4,5,7,6][idx]+';\n'+bundled).trim(),file+' cũ hơn mã nguồn: hãy chạy npm run build');
+  assert(scripts[0][1].trim()===bundled.trim(),'index.html cũ hơn mã nguồn: hãy chạy npm run build');
   new Function(scripts[0][1]);
-  assert(!/\{\{CODE|<script[^>]+src=|https?:\/\//.test(html));
+  assert(!/\{\{\w+|<script[^>]+src=|https?:\/\//.test(html));
+}
+// Link mở sẵn đúng truyện, link lạ thì về truyện mới nhất.
+for(const [search,id] of [[undefined,7],['',7],['?truyen=1',1],['?truyen=05',5],['?truyen=6',7],['?truyen=goc',6],['?utm=zalo&truyen=3&x=1',3],['?truyen=7',7],['?truyen=33',7],['?truyen=constructor',7]]){
+  const page={location:{search}};require('node:vm').runInNewContext(start,page);
+  assert.equal(page.H7_START,id,String(search));
 }
 const until=(test,limit=15000)=>{
   let i=0;while(!test()&&i<limit){E.tick();i++;}

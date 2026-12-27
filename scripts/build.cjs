@@ -3,17 +3,15 @@ const fs=require('node:fs'),path=require('node:path');
 const manifest=require('../src/manifest.cjs');
 const root=path.resolve(__dirname,'..'),dist=path.join(root,'dist');
 const read=f=>fs.readFileSync(f,'utf8'),web=f=>read(path.join(root,'web',f)),join=files=>files.map(read).join('\n');
-const shell=web('index.html'),modules=join(manifest.modules),scripts=join(manifest.all);
-require('../src/stories/stories.js');require('../src/stories/classic.js');require('../src/stories/finale.js');
-// Trang chủ mở sẵn truyện mới nhất.
-const HOME=7;
-const output=path.join(dist,'phien-ban');
-fs.mkdirSync(output,{recursive:true});
-fs.writeFileSync(path.join(dist,'xem-meme.html'),web('xem-meme.html').replace('{{CODE}}',()=>modules));
-for(let i=0;i<=7;i++){
-  const file=i===6?path.join(dist,'hem7avenfer.html'):i?path.join(output,'0'+(i===7?6:i)+'-'+H7[i].key+'.html'):path.join(dist,'index.html');
-  const code='globalThis.H7_START='+(i||HOME)+';\n'+scripts;
+const pages={
+  'index.html':join([path.join(root,'web','start.js'),...manifest.all]),
+  'xem-meme.html':join(manifest.modules),
+};
+fs.rmSync(dist,{recursive:true,force:true});
+fs.mkdirSync(dist,{recursive:true});
+for(const [name,code] of Object.entries(pages)){
   new Function(code);
-  fs.writeFileSync(file,shell.replace('{{TITLE}}',i?H7[i].title:'Sáu câu chuyện và bản gốc').replace('{{CODE}}',()=>code));
-  console.log(path.basename(file),fs.statSync(file).size);
+  const html=web(name).replace('{{CODE}}',()=>code);
+  fs.writeFileSync(path.join(dist,name),html);
+  console.log(name,(Buffer.byteLength(html)/1024).toFixed(0)+' KB');
 }

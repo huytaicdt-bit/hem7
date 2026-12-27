@@ -12,22 +12,22 @@
 
 ## Bản hiện tại chơi ra sao?
 
-Mình đọc [MO-TA-GAME.md](MO-TA-GAME.md), đối chiếu với [game.js](game.js) và chạy trực tiếp hai đoạn mã nhúng trong [index.html](index.html) bằng Node.js. Phần game trong HTML khớp với game.js. Cả tám lượt tự chơi với hạt giống ngẫu nhiên từ 1 đến 8 đều thắng, dài 135,7–140,8 giây ở tốc độ 60 khung hình/giây. Số đo gồm thẻ tên màn và thời gian chuyển cảnh. Người chơi tự bấm qua thoại nên thời lượng thực tế sẽ khác.
+Mình đọc [mô tả game](mo-ta-game.md), đối chiếu với `game.js` và chạy trực tiếp hai đoạn mã nhúng trong index.html bằng Node.js. Phần game trong HTML khớp với game.js. Cả tám lượt tự chơi với hạt giống ngẫu nhiên từ 1 đến 8 đều thắng, dài 135,7–140,8 giây ở tốc độ 60 khung hình/giây. Số đo gồm thẻ tên màn và thời gian chuyển cảnh. Người chơi tự bấm qua thoại nên thời lượng thực tế sẽ khác.
 
 **Cái đáng giữ nhất là chất hài của từng nghề.** Ông bảo vệ nhìn thấy đĩa bay liền bắt lỗi đỗ xe. Cô bán xôi có thể dính cả bầy bọ. Bà Tư nói “Hẻm 7 là cả thế giới của bà” nghe rất thật vì mình vừa chạy qua chạy lại dưới đúng mấy mái nhà ấy. Hãy cho người chơi thấy một người trong từng căn nhà cần được cứu.
 
 | Chỗ bị hụt | Sửa ngay trong lúc chơi |
 |---|---|
-| [Sau trùm có 18 trong tổng số 42 hộp thoại](game.js#L161-L179). Chế độ tự chơi mất 24 giây ở đó, dài hơn cả màn 4 chỉ mất 12,5–17,7 giây. | Đưa manh mối đầu tiên vào màn 1, cho người chơi kiểm chứng ở màn 2. Sau trận trùm chỉ giữ 3–4 câu dẫn thẳng vào hành động cuối. |
-| [Trùm đã hết máu](game.js#L318-L321), rồi cảnh chuyện cho Bà Tư đánh vỡ vỏ bất kể người chơi vừa dùng ai. | Để chính phát đánh cuối hoặc chiêu Hợp lực làm vỡ giáp. Qua khe vỡ, người chơi thấy ngay thứ mình vừa đánh. |
-| [Hợp lực tự nổ khi đủ điểm](game.js#L354-L356). Cả đội có thể xuất hiện dù người chơi chẳng đổi ai. | Giữ chiêu tự động cho dễ chơi. Dùng một lần đổi người có chủ đích ở đoạn quyết định để người chơi thật sự cứu đồng đội. |
-| [Cục Phát Cũ hứa giúp](game.js#L179) rồi biến khỏi [phần chơi góp tiền](game.js#L357-L365). Hoá Đơn xuất hiện quá muộn để người chơi kịp nghi ngờ. | Nếu giữ tuyến tiền mạng, đưa biên lai vào cảnh mở. Cho Cục Phát Cũ hút tờ 50K về phía người chơi hoặc chặn một con dấu PHẠT ngay trước mắt họ. |
+| Sau trùm có 18 trong tổng số 42 hộp thoại. Chế độ tự chơi mất 24 giây ở đó, dài hơn cả màn 4 chỉ mất 12,5–17,7 giây. | Đưa manh mối đầu tiên vào màn 1, cho người chơi kiểm chứng ở màn 2. Sau trận trùm chỉ giữ 3–4 câu dẫn thẳng vào hành động cuối. |
+| Trùm đã hết máu, rồi cảnh chuyện cho Bà Tư đánh vỡ vỏ bất kể người chơi vừa dùng ai. | Để chính phát đánh cuối hoặc chiêu Hợp lực làm vỡ giáp. Qua khe vỡ, người chơi thấy ngay thứ mình vừa đánh. |
+| Hợp lực tự nổ khi đủ điểm. Cả đội có thể xuất hiện dù người chơi chẳng đổi ai. | Giữ chiêu tự động cho dễ chơi. Dùng một lần đổi người có chủ đích ở đoạn quyết định để người chơi thật sự cứu đồng đội. |
+| Cục Phát Cũ hứa giúp rồi biến khỏi phần chơi góp tiền. Hoá Đơn xuất hiện quá muộn để người chơi kịp nghi ngờ. | Nếu giữ tuyến tiền mạng, đưa biên lai vào cảnh mở. Cho Cục Phát Cũ hút tờ 50K về phía người chơi hoặc chặn một con dấu PHẠT ngay trước mắt họ. |
 
-**Một chi tiết cần tính khi dựng.** [Màn hình tiêu đề](index.html#L341-L363) cho máy tự chơi ở phía sau. Nếu để lâu, tình tiết quan trọng có thể hiện sau bảng “Chơi”. Nên giới hạn phần trình diễn ở màn 1. Vì người chơi thua được chơi lại ngay đầu màn, mỗi thẻ nhiệm vụ phải nói rõ cần làm gì kể cả khi chưa đọc lại lời thoại.
+**Một chi tiết cần tính khi dựng.** Màn hình tiêu đề cho máy tự chơi ở phía sau. Nếu để lâu, tình tiết quan trọng có thể hiện sau bảng “Chơi”. Nên giới hạn phần trình diễn ở màn 1. Vì người chơi thua được chơi lại ngay đầu màn, mỗi thẻ nhiệm vụ phải nói rõ cần làm gì kể cả khi chưa đọc lại lời thoại.
 
 Các phần dưới là năm phương án riêng cho game dọc 180 × 320. Mỗi phương án giữ di chuyển ngang, tự đánh, Space hoặc chạm phía trên để đổi nhân vật. Chữ in đậm ở bốn màn là mục tiêu có thể đưa lên màn hình. Những luật mới đều là đề xuất. Các liên kết cộng đồng dẫn đến giả thuyết hoặc bình luận của fan về *Avengers: Doomsday* và có thể chứa tiết lộ phim.
 
-Khi đưa vào game, chỉ cần chuyển những câu có tên người nói thành hộp thoại. Phần mô tả dành cho người dựng cảnh. [Bộ chữ pixel](index.html#L130-L175) thiếu vài dấu câu. Các câu thoại tách riêng bên dưới dùng ba dấu chấm thường để game hiển thị đúng. Ở các bảng thông báo, dùng gạch ngang thay cho dấu chấm giữa.
+Khi đưa vào game, chỉ cần chuyển những câu có tên người nói thành hộp thoại. Phần mô tả dành cho người dựng cảnh. Bộ chữ pixel thiếu vài dấu câu. Các câu thoại tách riêng bên dưới dùng ba dấu chấm thường để game hiển thị đúng. Ở các bảng thông báo, dùng gạch ngang thay cho dấu chấm giữa.
 
 ---
 

@@ -1,6 +1,6 @@
 # Hẻm 7 Avenjer | Sáu câu chuyện và Ngày Mất Sóng
 
-Mở [index.html](index.html) bằng trình duyệt, chọn truyện rồi bấm **Chơi**. Nếu nhận tệp ZIP, hãy giải nén trước. Trình duyệt có thể chạy game ngoại tuyến. Mỗi truyện có bốn màn và cảnh sau phần kết. Trailer điện ảnh lồng tiếng Anh, phụ đề Việt, có [bản ngang](hem7-trailer-dien-anh.mp4) và [bản dọc](hem7-trailer-dien-anh-doc.mp4). Hai tệp này gửi riêng vì nặng, trong ZIP chỉ có trailer pixel 50 giây.
+Mở `dist/index.html` bằng trình duyệt, chọn truyện rồi bấm **Chơi**. Nếu nhận tệp ZIP, hãy giải nén trước. Trình duyệt có thể chạy game ngoại tuyến. Mỗi truyện có bốn màn và cảnh sau phần kết. Trailer điện ảnh lồng tiếng Anh, phụ đề Việt, có bản ngang (`hem7-trailer-dien-anh.mp4`) và bản dọc (`hem7-trailer-dien-anh-doc.mp4`). Hai tệp này gửi riêng vì nặng, trong ZIP chỉ có trailer pixel 50 giây.
 
 Từ màn chọn truyện đến lúc xem điểm, toàn bộ game dùng khung dọc 360 × 640 pixel với màu RGBA 32-bit, tỉ lệ 9:16. Trên máy tính, bạn dùng phím mũi tên hoặc phím số 1–6 để chọn và nhấn Enter hoặc Space để chơi. Trên điện thoại, chạm tên truyện rồi chạm **Chơi truyện**. Dấu tích cạnh tên cho biết bạn đã hoàn thành truyện đó. Nút **Bản gốc** hoặc phím **7** mở Ngày Mất Sóng. Chọn **6 truyện** để quay lại danh sách.
 
@@ -10,21 +10,21 @@ Hạ đủ 20 con bọ để xem Bà Tư nhảy Siu. Ở màn 2, thử chọn C�
 
 Trong cảnh ăn mừng, bấm **S** hoặc chạm **Lưu ảnh** để giữ lại khoảnh khắc. Bấm **F**, **Space** hoặc chạm **Bỏ qua** để đi tiếp. Khi phản ứng hiện ở góc trong trận, bạn vẫn kéo ngang và đổi người như thường.
 
-Mở [trang xem thử 20 meme](xem-meme.html) để chọn từng cảnh, kéo thanh thời gian và bật tiếng. Trang này không ghi điểm hay thay đổi tiến độ chơi.
+Mở trang xem thử 20 meme (`dist/xem-meme.html`) để chọn từng cảnh, kéo thanh thời gian và bật tiếng. Trang này không ghi điểm hay thay đổi tiến độ chơi.
 
 ## Chọn truyện
 
-| Mở trực tiếp | Manh mối đầu tiên |
-|---|---|
-| [01 · Ông Chín, hết ca rồi!](phien-ban/01-doi-ca.html) | Ai bấm Chơi lại lần thứ 99? |
-| [02 · Hẻm 7 đụng Hẻm 7](phien-ban/02-hai-hem.html) | Cả hai chiếc dép đều là dép trái. |
-| [03 · Còn một người đang xem](phien-ban/03-mot-nguoi-xem.html) | Người xem tăng vọt sau một cú đập dép. |
-| [04 · Ai hốt ba trăm ngàn?](phien-ban/04-ba-tram-ngan.html) | Nhìn kỹ hạt mưa trong camera. |
-| [05 · Nhà mình hồi đó](phien-ban/05-nha-minh.html) | Căn nhà đã dỡ mười năm vẫn phát Wi-Fi. Có hai kết thúc. |
-| [06 · Ngày Hết Pin](phien-ban/06-ngay-het-pin.html) **(mới)** | Cả hẻm còn đúng 1% pin. Ai đang giữ ổ cắm? |
-| [Bản gốc · Ngày Mất Sóng](hem7avenfer.html) | Ai đã tắt Wi-Fi của Bà Tư? |
+| Truyện | Thêm vào sau link game | Manh mối đầu tiên |
+|---|---|---|
+| 01 · Ông Chín, hết ca rồi! | `?truyen=1` | Ai bấm Chơi lại lần thứ 99? |
+| 02 · Hẻm 7 đụng Hẻm 7 | `?truyen=2` | Cả hai chiếc dép đều là dép trái. |
+| 03 · Còn một người đang xem | `?truyen=3` | Người xem tăng vọt sau một cú đập dép. |
+| 04 · Ai hốt ba trăm ngàn? | `?truyen=4` | Nhìn kỹ hạt mưa trong camera. |
+| 05 · Nhà mình hồi đó | `?truyen=5` | Căn nhà đã dỡ mười năm vẫn phát Wi-Fi. Có hai kết thúc. |
+| 06 · Ngày Hết Pin **(mới)** | `?truyen=6` | Cả hẻm còn đúng 1% pin. Ai đang giữ ổ cắm? |
+| Bản gốc · Ngày Mất Sóng | `?truyen=goc` | Ai đã tắt Wi-Fi của Bà Tư? |
 
-Các tệp trong thư mục `phien-ban` đều tự chạy. Mỗi tệp mở sẵn một truyện và có thể chuyển qua các truyện khác. Nếu muốn giữ duy nhất một tệp, chỉ cần `index.html`.
+Game nằm gọn trong một tệp `index.html`. Muốn gửi thẳng một truyện cho bạn bè, thêm phần trong bảng vào sau link, ví dụ `index.html?truyen=3`. Người nhận vẫn chuyển qua các truyện khác được.
 
 ## Điều khiển
 
@@ -55,7 +55,7 @@ Ba con bọ lọt xuống đường làm mất một vạch Wi-Fi. Khi còn mộ
 
 Ở màn Đổi ca, chờ chữ **ĐỔI CA** hiện rồi mới bấm. Lần đầu không giới hạn thời gian. Hai lượt sau có 3,75 giây mỗi lượt. Lá chắn không áp dụng cho nhịp sét bị lỡ. Trong **Nhà mình hồi đó**, đi sang trái hoặc phải và giữ vị trí một giây để chọn. Sau kết đầu tiên ở bếp xưa, bạn có thể chọn lại ngay tại ngưỡng cửa.
 
-Kỷ lục và dấu hoàn thành được lưu trong trình duyệt nếu trình duyệt cho phép lưu dữ liệu cục bộ. Các tệp HTML mở riêng có thể có kỷ lục riêng.
+Kỷ lục và dấu hoàn thành được lưu trong trình duyệt nếu trình duyệt cho phép lưu dữ liệu cục bộ.
 
 ## Gặp con nào, đánh kiểu đó
 
@@ -88,14 +88,14 @@ Màn đầu giữ nguyên bản nhạc của Ngày Mất Sóng. Màn 2 thay nh�
 
 ## Bản gốc và mã nguồn
 
-Bản 32-bit dùng mã trong `series/`. Tệp `series/atlas.js` và `series/heroes.js` chứa nhân vật, `series/bots.js` chứa bot và trùm, `series/city.js` vẽ phố đêm, `series/classic.js` giữ 42 câu thoại gốc (chỉ chỉnh vài chữ cho đúng giọng miền Nam). Bản 16-bit dùng để đối chiếu âm thanh nằm trong `legacy/hem7avenfer.html`. Từ thư mục dự án, dùng Node.js để dựng lại tám tệp HTML và chạy kiểm tra.
+Bản 32-bit dùng mã trong `src/`. Tệp `src/art/atlas.js` và `src/art/heroes.js` chứa nhân vật, `src/art/bots.js` chứa bot và trùm, `src/art/city.js` vẽ phố đêm, `src/stories/classic.js` giữ 42 câu thoại gốc (chỉ chỉnh vài chữ cho đúng giọng miền Nam). Bản 16-bit dùng để đối chiếu âm thanh nằm trong `tests/fixtures/ban-goc.html`. Từ thư mục dự án, dùng Node.js để dựng lại game và chạy kiểm tra.
 
 ```powershell
-node series/build.cjs
-node series/test-all.cjs
-node series/trailer.cjs đường-dẫn-ffmpeg
+npm run build
+npm test
+node trailer/pixel.cjs đường-dẫn-ffmpeg
 ```
 
-`test-all.cjs` chạy song song mọi bài kiểm tra, xong trong khoảng một phút. `trailer.cjs` dựng lại trailer pixel 50 giây và cần có ffmpeg. Cách dựng trailer điện ảnh nằm trong [trailer/README.md](trailer/README.md).
+`npm test` dựng lại game rồi chạy song song mọi bài kiểm tra, xong trong khoảng hai phút. `trailer/pixel.cjs` dựng lại trailer pixel 50 giây và cần có ffmpeg. Cách dựng trailer điện ảnh nằm trong [trailer/README.md](../trailer/README.md).
 
 Các bài kiểm tra chạy logic trò chơi, vẽ khung hình trong bộ nhớ và mô phỏng sự kiện điều khiển. Chúng chưa đo trải nghiệm cảm ứng, hiệu năng và âm thanh trên điện thoại thật.
