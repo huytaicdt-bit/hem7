@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Hẻm 7 Avenjer, game hành động pixel art chạy trên trình duyệt",
+  "homepage": "https://huytaicdt-bit.github.io/hem7/",
   "license": "MIT",
   "engines": {
     "node": ">=20"

@@ -1,14 +1,26 @@
 # Hẻm 7 Avenjer
 
+### ▶ [Chơi ngay trên trình duyệt](https://huytaicdt-bit.github.io/hem7/)
+
+Miễn phí, không cần cài đặt, chơi được trên điện thoại và máy tính.
+
 Game hành động pixel art chạy trên trình duyệt. Bà Tư ném dép, Cô Ba bán xôi, Chú Sáu xe ôm và Ông Chín bảo vệ cùng nhau cứu con hẻm khỏi mất sóng, hết pin và hoá đơn tiền mạng. Game có sáu truyện và một bản gốc, mỗi truyện bốn màn, chơi được trên máy tính và điện thoại dọc.
 
-![Cả Hẻm 7 bước ra giữa mưa](docs/images/hem7-trailer-dien-anh-bia.png)
+[![Cả Hẻm 7 bước ra giữa mưa](docs/images/hem7-trailer-dien-anh-bia.png)](https://huytaicdt-bit.github.io/hem7/)
 
-## Chơi ngay
+## Chọn truyện
 
-Chơi trên web: https://huytaicdt-bit.github.io/hem7/
+| Truyện | Manh mối đầu tiên |
+|---|---|
+| [01 · Ông Chín, hết ca rồi!](https://huytaicdt-bit.github.io/hem7/?truyen=1) | Ai bấm Chơi lại lần thứ 99? |
+| [02 · Hẻm 7 đụng Hẻm 7](https://huytaicdt-bit.github.io/hem7/?truyen=2) | Cả hai chiếc dép đều là dép trái. |
+| [03 · Còn một người đang xem](https://huytaicdt-bit.github.io/hem7/?truyen=3) | Người xem tăng vọt sau một cú đập dép. |
+| [04 · Ai hốt ba trăm ngàn?](https://huytaicdt-bit.github.io/hem7/?truyen=4) | Nhìn kỹ hạt mưa trong camera. |
+| [05 · Nhà mình hồi đó](https://huytaicdt-bit.github.io/hem7/?truyen=5) | Căn nhà đã dỡ mười năm vẫn phát Wi-Fi. |
+| [06 · Ngày Hết Pin](https://huytaicdt-bit.github.io/hem7/?truyen=6) **(mới)** | Cả hẻm còn đúng 1% pin. Ai đang giữ ổ cắm? |
+| [Bản gốc · Ngày Mất Sóng](https://huytaicdt-bit.github.io/hem7/?truyen=goc) | Ai đã tắt Wi-Fi của Bà Tư? |
 
-### Tự dựng trên máy
+## Tự dựng trên máy
 
 Cần [Node.js](https://nodejs.org) 20 trở lên. Dự án không dùng gói npm nào, nên không phải chạy `npm install`.
 
