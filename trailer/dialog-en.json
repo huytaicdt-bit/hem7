@@ -1,0 +1,18 @@
+[
+{"key":"ba_hem","from":0.95,"to":4.25,"who":"dan","text":"Hẻm mình nhỏ xíu. Mà chưa đêm nào tắt đèn.","say":"One tiny alley... where the lights never go out."},
+{"key":"dan_dem","from":6.95,"to":7.95,"who":"dan","text":"Cho tới đêm nay.","say":"Until... tonight."},
+{"key":"pin","from":8.1,"to":10.4,"who":"pin","text":"Đứa nào... rồi cũng hết pin.","say":"Everyone... runs out of battery."},
+{"key":"ba_mot","from":16.55,"to":18.0,"who":"ba","text":"Một phần trăm...","say":"One percent..."},
+{"key":"ba_du","from":18.3,"to":20.1,"who":"ba","text":"Dư sức đánh mày rồi!","say":"is all I need to beat you!"},
+{"key":"ba_dau","from":23.95,"to":25.05,"who":"ba","text":"Cả hẻm đâu...","say":"Alley Seven..."},
+{"key":"ba_bieu","from":25.3,"to":26.5,"who":"ba","text":"Ra đây bà biểu!","say":"Get out here!"},
+{"key":"sau_toi","from":28.2,"to":29.3,"who":"sau","text":"Tới liền!","say":"On my way!"},
+{"key":"co_xoi","from":29.65,"to":30.95,"who":"co","text":"Xôi nóng tới đây!","say":"Hot rice, coming through!"},
+{"key":"tren","from":33.1,"to":34.45,"who":"tren","text":"Hẻm trên xuống phụ nè!","say":"Upper alley's here to help!"},
+{"key":"cu","from":34.75,"to":36.4,"who":"cu","text":"Con cũng được tính hả bà?","say":"Do I count too, Grandma?"},
+{"key":"dan_het","from":40.45,"to":41.4,"who":"dan","say":"Out of battery."},
+{"key":"dan_li","from":42.45,"to":43.85,"who":"dan","say":"Never out of fight."},
+{"key":"dan_ten","from":47.0,"to":48.9,"who":"dan","say":"The day the battery died."},
+{"key":"sau_o","from":49.5,"to":51.3,"who":"sau","text":"Ủa... ai có ổ nối dài hông?","say":"Uh... anyone got an extension cord?"},
+{"key":"dan_choi","from":51.5,"to":52.45,"who":"dan","say":"Play it now."}
+]

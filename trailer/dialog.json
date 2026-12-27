@@ -1,0 +1,13 @@
+[
+ {"key":"ba_hem","from":0.95,"to":4.25,"who":"ba","text":"Hẻm mình nhỏ xíu. Mà chưa đêm nào tắt đèn."},
+ {"key":"pin","from":8.1,"to":10.4,"who":"pin","text":"Đứa nào... rồi cũng hết pin."},
+ {"key":"ba_mot","from":16.55,"to":18.0,"who":"ba","text":"Một phần trăm..."},
+ {"key":"ba_du","from":18.3,"to":20.1,"who":"ba","text":"Dư sức đánh mày rồi!"},
+ {"key":"ba_dau","from":23.95,"to":25.05,"who":"ba","text":"Cả hẻm đâu..."},
+ {"key":"ba_bieu","from":25.3,"to":26.5,"who":"ba","text":"Ra đây bà biểu!"},
+ {"key":"sau_toi","from":28.2,"to":29.3,"who":"sau","text":"Tới liền!"},
+ {"key":"co_xoi","from":29.65,"to":30.95,"who":"co","text":"Xôi nóng tới đây!"},
+ {"key":"tren","from":33.1,"to":34.45,"who":"tren","text":"Hẻm trên xuống phụ nè!"},
+ {"key":"cu","from":34.75,"to":36.4,"who":"cu","text":"Con cũng được tính hả bà?"},
+ {"key":"sau_o","from":49.5,"to":51.6,"who":"sau","text":"Ủa... ai có ổ nối dài hông?"}
+]
